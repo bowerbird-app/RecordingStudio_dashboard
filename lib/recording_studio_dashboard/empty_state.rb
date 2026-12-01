@@ -27,7 +27,7 @@ module RecordingStudioDashboard
     def self.checked(policy, message, component)
       raise ArgumentError, "unknown empty state #{policy.inspect}" unless POLICIES.include?(policy)
 
-      new(policy: policy, message: message, component: component)
+      new(policy: policy, message: Translation.key!(message, "empty message"), component: component)
     end
     private_class_method :from_hash, :checked
   end

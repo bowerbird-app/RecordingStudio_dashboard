@@ -4,7 +4,7 @@ require "test_helper"
 
 class RowComponentTest < ViewComponent::TestCase
   test "heading renders when the row has only custom buttons" do
-    doc = render_row(title: nil, action: nil, buttons: [button("New", "/new")])
+    doc = render_row(title: nil, action: nil, buttons: [button("dummy.actions.new", "/new")])
 
     assert_equal ["New"], labels(doc)
     assert_empty doc.css("[data-dashboard-row=notes] .fp-section-title")
@@ -13,11 +13,11 @@ class RowComponentTest < ViewComponent::TestCase
 
   test "custom buttons render before the view more action" do
     doc = render_row(
-      title: "Recent activity",
-      action: RecordingStudioDashboard::HeadingAction.new(label: "View all", url: "/all"),
+      title: "dummy.rows.activity",
+      action: RecordingStudioDashboard::HeadingAction.new(label: "dummy.actions.view_all", url: "/all"),
       buttons: [
-        button("New", "/new", icon: "plus", method: :post),
-        button("Edit", "/edit")
+        button("dummy.actions.new", "/new", icon: "plus", method: :post),
+        button("dummy.actions.edit", "/edit")
       ]
     )
 
@@ -33,7 +33,7 @@ class RowComponentTest < ViewComponent::TestCase
   end
 
   test "the section title stays large and has no subtitle by default" do
-    doc = render_row(title: "Statistics")
+    doc = render_row(title: "dummy.rows.statistics")
     heading = doc.at_css("[data-dashboard-row=notes] .fp-section-title h2")
 
     assert_includes heading["class"], "fp-type-section"
@@ -44,9 +44,9 @@ class RowComponentTest < ViewComponent::TestCase
 
   test "a small title renders the description as the subtitle" do
     doc = render_row(
-      title: "Statistics",
+      title: "dummy.rows.statistics",
       title_size: :sm,
-      description: "Downloads and views from this studio."
+      description: "dummy.rows.statistics_description"
     )
     heading = doc.at_css("[data-dashboard-row=notes] .fp-section-title h2")
 
@@ -56,7 +56,7 @@ class RowComponentTest < ViewComponent::TestCase
   end
 
   test "a blank description does not render a subtitle" do
-    doc = render_row(title: "Statistics", description: "   ")
+    doc = render_row(title: "dummy.rows.statistics", description: "   ")
 
     assert_empty doc.css("[data-dashboard-row=notes] .fp-section-title p")
   end

@@ -112,10 +112,20 @@ Create `config/initializers/recording_studio_dashboard.rb`:
 
 ```ruby
 RecordingStudioDashboard.register(:home) do
-  row :main, title: "Overview" do
+  row :main, title: "dashboards.home.overview" do
     widget :overview, span: 12
   end
 end
+```
+
+Put the English in the host locale file. `title` is a translation key, not the words on the page.
+
+```yaml
+# config/locales/en.yml
+en:
+  dashboards:
+    home:
+      overview: "Overview"
 ```
 
 ### Configure Tailwind (If Using)

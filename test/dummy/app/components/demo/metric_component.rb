@@ -4,7 +4,7 @@ module Demo
   class MetricComponent < ViewComponent::Base
     def self.prepare(context, config)
       raise "loaded without permission" if context.fail_if_loaded
-      return RecordingStudioDashboard::Preparation.empty(message: "No figure yet") if config[:value].nil?
+      return RecordingStudioDashboard::Preparation.empty(message: "dummy.widgets.metric_empty") if config[:value].nil?
 
       RecordingStudioDashboard::Preparation.content(config)
     end

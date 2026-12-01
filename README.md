@@ -31,16 +31,17 @@ Definitions live in Ruby. They are not database records.
 RecordingStudioDashboard.register(:home) do
   header component: WelcomeComponent
 
-  row :press_center, title: "Your press center" do
+  row :press_center, title: "dashboards.home.press_center" do
     widget :press_center_overview, span: 6
     widget :getting_started, span: 6
   end
 
-  row :activity, title: "Recent activity", action: { label: "View all", url: "/kits" } do
+  row :activity, title: "dashboards.home.activity",
+      action: { label: "dashboards.home.view_all", url: "/kits" } do
     widget :recent_press_kits, span: 12, config: { limit: 10, display: :carousel }
   end
 
-  row :stats, title: "Stats" do
+  row :stats, title: "dashboards.home.stats" do
     widget :downloads, span: 6
     widget :views, span: 6
   end
@@ -55,13 +56,14 @@ A row heading is a Flatpack section title, any visible `buttons:`, and an option
 RecordingStudioDashboard.register(:home) do
   row_title_size :md
 
-  row :activity, title: "Recent activity",
-      action: { label: "View all", url: "/kits" },
-      buttons: [{ label: "New", url: "/kits/new", icon: "plus", method: :post, visible_if: :can_add? }] do
+  row :activity, title: "dashboards.home.activity",
+      action: { label: "dashboards.home.view_all", url: "/kits" },
+      buttons: [{ label: "dashboards.home.new", url: "/kits/new", icon: "plus", method: :post, visible_if: :can_add? }] do
     widget :recent_press_kits, span: 12, config: { limit: 10, display: :carousel }
   end
 
-  row :stats, title: "Stats", title_size: :sm, description: "Downloads and views from this studio." do
+  row :stats, title: "dashboards.home.stats", title_size: :sm,
+      description: "dashboards.home.stats_description" do
     widget :downloads, span: 6
     widget :views, span: 6
   end
@@ -69,6 +71,43 @@ end
 ```
 
 `label` and `url` are required. `icon` and `method` are optional. `method` is `:get`, `:post`, `:put`, `:patch`, or `:delete`. A layout hash uses the same fields with string keys. `buttons` must be a list. An unknown `method` raises `ArgumentError` when the dashboard is defined.
+
+## Copy
+
+Row `title`, `description`, action `label`, button `label`, and empty-state `message` are translation keys. Widget `title`, `description`, and `empty_message` are the same, and so is `Preparation.empty(message:)`. The key is stored as a String. `I18n.t` runs when the dashboard renders, so the words follow the locale of that request. Registration does not translate.
+
+A key is a Symbol (`:"dashboards.home.title"` or `:studio_title`) or a dotted String (`"dashboards.home.title"`). Each segment is lowercase letters, digits, and underscores. A String needs at least one dot, so a sentence or a single word in quotes is rejected. `nil` omits that field. A missing action or button label is still an error. Anything else raises `ArgumentError` when the dashboard or widget is defined.
+
+A missing key raises `I18n::MissingTranslationData` in development and test. Production uses the standard missing-translation result. There is no default that prints the key.
+
+The gem's own sentences live in `config/locales/en.yml` under `recording_studio_dashboard`. The engine adds that directory to the I18n load path. Hosts override a key in their own locale file, and add other locales the same way.
+
+| Key | English |
+| --- | --- |
+| `recording_studio_dashboard.rows.empty` | Nothing in this section |
+| `recording_studio_dashboard.widgets.empty` | Nothing to show yet |
+| `recording_studio_dashboard.widgets.error` | This widget could not be displayed. |
+
+An empty row or widget uses its own message key when one was registered. With no message, it uses the gem key above.
+
+Host copy stays in the host app:
+
+```yaml
+# config/locales/en.yml
+en:
+  dashboards:
+    home:
+      press_center: "Your press center"
+      activity: "Recent activity"
+      view_all: "View all"
+      stats: "Stats"
+```
+
+```ruby
+row :press_center, title: "dashboards.home.press_center"
+```
+
+A layout hash uses the same dotted strings (`"title" => "dashboards.home.press_center"`).
 
 Two different widget types can share a row. Each placement has a stable id. The id defaults to the widget type id, and a second placement of the same type sets its own id.
 
@@ -84,7 +123,7 @@ RecordingStudioDashboard.register_widget(
   supported_spans: [6, 12],
   options: %i[limit display sort],
   empty: :message,
-  empty_message: "No recent items yet"
+  empty_message: "widgets.recent_press_kits.empty"
 )
 ```
 
@@ -94,7 +133,7 @@ A widget component may implement `self.prepare(context, config)`. It returns one
 def self.prepare(context, config)
   items = context.recent_items(config)
   return RecordingStudioDashboard::Preparation.empty if items.nil?
-  return RecordingStudioDashboard::Preparation.empty(message: "No recent items yet") if items.empty?
+  return RecordingStudioDashboard::Preparation.empty(message: "widgets.recent_press_kits.empty") if items.empty?
 
   limit = Integer(config.fetch(:limit, 10))
   shown = items.first(limit)
@@ -123,7 +162,7 @@ end
 When every placement in a row is gone, the row drops, including its title and action. Set a row `empty:` policy when the heading should remain. An empty or short list does not show the heading action. Pass `truncated: true` on `Preparation.content` when more items exist than the widget showed.
 
 ```ruby
-row :vacant, title: "Needs content", empty: { policy: :message, message: "This section is waiting for content." } do
+row :vacant, title: "dashboards.home.vacant", empty: { policy: :message, message: "dashboards.home.vacant_empty" } do
   widget :recent_items, config: { source: "empty" }
 end
 ```
@@ -147,7 +186,7 @@ Collapse math and `data-dashboard-span` use the `:lg` value, or the largest valu
 `collapse: :expand` is the default. Remaining widgets share the freed columns, up to 12. `collapse: :preserve` keeps each configured span. Spans that already sum to 12 stay as configured.
 
 ```ruby
-row :overview, title: "Overview", collapse: :expand do
+row :overview, title: "dashboards.home.overview", collapse: :expand do
   widget :profile, span: 6
   widget :setup, span: 6
 end

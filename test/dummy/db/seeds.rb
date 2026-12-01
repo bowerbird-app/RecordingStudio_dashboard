@@ -57,9 +57,9 @@ begin
       "rows" => [
         {
           "id" => "saved",
-          "title" => "Saved board",
+          "title" => "dummy.rows.saved_board",
           "title_size" => "sm",
-          "description" => "Figures kept on this board.",
+          "description" => "dummy.rows.saved_board_description",
           "placements" => [
             { "id" => "saved_downloads", "widget" => "metric", "span" => 6, "config" => { "label" => "Saves", "value" => 7 } },
             { "id" => "saved_views", "widget" => "metric", "span" => 6, "config" => { "label" => "Board views", "value" => 2 } }
@@ -67,7 +67,7 @@ begin
         },
         {
           "id" => "saved_activity",
-          "title" => "Saved items",
+          "title" => "dummy.rows.saved_items",
           "placements" => [
             { "id" => "saved_items", "widget" => "recent_items", "span" => 12, "config" => { "limit" => 2, "display" => "grid" } }
           ]
