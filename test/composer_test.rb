@@ -459,6 +459,124 @@ class ComposerTest < Minitest::Test
     assert_match(/unknown buttons/, error.message)
   end
 
+  def test_row_title_size_defaults_to_lg
+    definition = RecordingStudioDashboard.register(:default_size) do
+      row :studio, title: "Studio", description: "The main room" do
+        widget :metric, id: :downloads, config: { name: "downloads", value: 4 }
+      end
+    end
+    row = compose(definition).rows.first
+
+    assert_equal :lg, row.title_size
+    assert_equal "The main room", row.description
+    assert_equal "Studio", row.title
+  end
+
+  def test_row_title_size_can_override_the_dashboard_default
+    definition = RecordingStudioDashboard.register(:sized) do
+      row_title_size :md
+      row :studio, title: "Studio" do
+        widget :metric, id: :downloads, config: { name: "downloads", value: 4 }
+      end
+      row :stats, title: "Stats", title_size: :sm, description: "Downloads and views" do
+        widget :metric, id: :views, config: { name: "views", value: 1 }
+      end
+    end
+    rows = compose(definition).rows
+
+    assert_equal %i[md sm], rows.map(&:title_size)
+    assert_equal [nil, "Downloads and views"], rows.map(&:description)
+  end
+
+  def test_unknown_row_title_size_raises
+    error = assert_raises(ArgumentError) do
+      RecordingStudioDashboard.register(:bad_size) do
+        row :studio, title: "Studio", title_size: :xl do
+          widget :metric, id: :downloads, config: { name: "downloads", value: 4 }
+        end
+      end
+    end
+
+    assert_match(/unknown title size :xl/, error.message)
+  end
+
+  def test_unknown_dashboard_row_title_size_raises
+    error = assert_raises(ArgumentError) do
+      RecordingStudioDashboard.register(:bad_default) do
+        row_title_size "huge"
+      end
+    end
+
+    assert_match(/unknown title size "huge"/, error.message)
+  end
+
+  def test_title_size_must_be_a_size_name
+    error = assert_raises(ArgumentError) do
+      RecordingStudioDashboard.register(:bad_number) { row_title_size 1 }
+    end
+
+    assert_match(/unknown title size 1/, error.message)
+  end
+
+  def test_layout_hash_accepts_row_title_size_and_description
+    definition = RecordingStudioDashboard.definition_from_layout(
+      "board-sized",
+      {
+        "row_title_size" => "md",
+        "rows" => [
+          {
+            "id" => "saved",
+            "title" => "Saved",
+            "description" => "From the board",
+            "title_size" => "sm",
+            "placements" => [{
+              "id" => "saved_downloads", "widget" => "metric", "span" => 12,
+              "config" => { "name" => "saved", "value" => 7 }
+            }]
+          },
+          {
+            "id" => "other",
+            "title" => "Other",
+            "placements" => [{
+              "id" => "other_views", "widget" => "metric", "span" => 12,
+              "config" => { "name" => "other", "value" => 2 }
+            }]
+          }
+        ]
+      }
+    )
+    rows = compose(definition).rows
+
+    assert_equal %i[sm md], rows.map(&:title_size)
+    assert_equal ["From the board", nil], rows.map(&:description)
+  end
+
+  def test_layout_hash_rejects_an_unknown_title_size
+    error = assert_raises(ArgumentError) do
+      RecordingStudioDashboard.definition_from_layout(
+        "board-bad-size",
+        { "rows" => [{ "id" => "saved", "title_size" => "banner", "placements" => [] }] }
+      )
+    end
+
+    assert_match(/unknown title size "banner"/, error.message)
+  end
+
+  def test_personalised_override_keeps_title_size_and_description
+    definition = RecordingStudioDashboard.register(:personal_size, policy: :personalised) do
+      row :studio, title: "Studio", description: "Kept", title_size: :sm do
+        widget :metric, id: :downloads, span: 6, mandatory: true, config: { name: "downloads", value: 4 }
+        widget :setup, id: :setup, span: 6, config: { name: "steps", value: "steps" }
+      end
+    end
+    overrides = RecordingStudioDashboard::Overrides.parse("hidden_placements" => ["setup"])
+    row = compose(definition, overrides).rows.first
+
+    assert_equal :sm, row.title_size
+    assert_equal "Kept", row.description
+    assert_equal [:downloads], row.widgets.map(&:id)
+  end
+
   def test_overrides_store_only_the_delta
     overrides = RecordingStudioDashboard::Overrides.parse("hidden_placements" => ["setup"])
 

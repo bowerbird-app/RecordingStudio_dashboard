@@ -31,6 +31,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Two different widgets share this row."
     refute_includes response.body, "One widget owns every card inside it."
     assert_select "[data-dashboard-row=studio] .fp-section-title.fp-on-backdrop.mb-0"
+    assert_select "[data-dashboard-row=studio] .fp-section-title h2.fp-type-section--sm", count: 0
+    assert_select "[data-dashboard-row=stats] .fp-section-title h2.fp-type-section--sm", text: "Statistics"
+    assert_select "[data-dashboard-row=stats] .fp-section-title p", text: "Downloads and views from this studio."
     assert_equal ["New", "View all"], activity_heading_labels
     assert_select "[data-dashboard-row=studio].gap-3"
     assert_select "[data-dashboard-placement=overview] .fp-section-title h3", text: "Studio overview"

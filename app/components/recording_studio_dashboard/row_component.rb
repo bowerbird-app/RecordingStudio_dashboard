@@ -33,8 +33,13 @@ module RecordingStudioDashboard
     def title
       return if @row.title.blank?
 
-      render(FlatPack::SectionTitle::Component.new(title: @row.title, spacing: :none,
-                                                   class: "fp-on-backdrop mb-0 pb-0"))
+      render(FlatPack::SectionTitle::Component.new(
+               title: @row.title,
+               subtitle: @row.description.presence,
+               size: @row.title_size,
+               spacing: :none,
+               class: "fp-on-backdrop mb-0 pb-0"
+             ))
     end
 
     def button_group

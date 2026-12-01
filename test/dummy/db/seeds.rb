@@ -58,6 +58,8 @@ begin
         {
           "id" => "saved",
           "title" => "Saved board",
+          "title_size" => "sm",
+          "description" => "Figures kept on this board.",
           "placements" => [
             { "id" => "saved_downloads", "widget" => "metric", "span" => 6, "config" => { "label" => "Saves", "value" => 7 } },
             { "id" => "saved_views", "widget" => "metric", "span" => 6, "config" => { "label" => "Board views", "value" => 2 } }

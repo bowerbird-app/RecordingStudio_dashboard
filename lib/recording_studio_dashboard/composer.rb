@@ -57,8 +57,9 @@ module RecordingStudioDashboard
       spans = SpanMath.effective(widgets.map(&:span), row.collapse)
       laid = widgets.each_with_index.map { |widget, index| widget.with(span: spans.fetch(index)) }
       LaidRow.new(
-        id: row.id, title: row.title, description: row.description, action: row_action(row, laid),
-        buttons: visible_buttons(row), spacing: row.spacing, widgets: laid, empty_state: row.empty_state
+        id: row.id, title: row.title, description: row.description, title_size: row.title_size,
+        action: row_action(row, laid), buttons: visible_buttons(row), spacing: row.spacing,
+        widgets: laid, empty_state: row.empty_state
       )
     end
 
