@@ -32,6 +32,42 @@ class RowComponentTest < ViewComponent::TestCase
     assert_empty doc.css("[data-dashboard-row=notes] .fp-on-backdrop [data-fp-style=default]")
   end
 
+  test "the section title stays large and has no subtitle by default" do
+    doc = render_row(title: "Statistics")
+    heading = doc.at_css("[data-dashboard-row=notes] .fp-section-title h2")
+
+    assert_includes heading["class"], "fp-type-section"
+    refute_includes heading["class"], "fp-type-section--md"
+    refute_includes heading["class"], "fp-type-section--sm"
+    assert_empty doc.css("[data-dashboard-row=notes] .fp-section-title p")
+  end
+
+  test "a small title renders the description as the subtitle" do
+    doc = render_row(
+      title: "Statistics",
+      title_size: :sm,
+      description: "Downloads and views from this studio."
+    )
+    heading = doc.at_css("[data-dashboard-row=notes] .fp-section-title h2")
+
+    assert_equal "Statistics", heading.text
+    assert_includes heading["class"], "fp-type-section--sm"
+    assert_equal "Downloads and views from this studio.", doc.at_css("[data-dashboard-row=notes] .fp-section-title p").text
+  end
+
+  test "a blank description does not render a subtitle" do
+    doc = render_row(title: "Statistics", description: "   ")
+
+    assert_empty doc.css("[data-dashboard-row=notes] .fp-section-title p")
+  end
+
+  test "a description without a title is not rendered" do
+    doc = render_row(title: nil, description: "Kept off the page")
+
+    assert_empty doc.css(".fp-section-title")
+    refute_includes doc.text, "Kept off the page"
+  end
+
   private
 
   def render_row(...)
@@ -43,11 +79,12 @@ class RowComponentTest < ViewComponent::TestCase
     doc.css("[data-dashboard-row=notes] a[data-fp-style=default]").map { |node| node.text.squish }
   end
 
-  def component(title:, action:, buttons:)
+  def component(title:, action: nil, buttons: [], description: nil, title_size: :lg)
     row = RecordingStudioDashboard::LaidRow.new(
       id: :notes,
       title: title,
-      description: nil,
+      description: description,
+      title_size: title_size,
       action: action,
       buttons: buttons,
       spacing: :lg,

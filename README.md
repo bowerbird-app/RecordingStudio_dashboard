@@ -49,13 +49,22 @@ end
 
 `RecordingStudioDashboard.component(:home, context: context)` returns the dashboard component. Render it from a host view. The header component receives `context:`. Site logo, account menu, and top navigation stay in the host layout.
 
-A row heading is the section title, any visible `buttons:`, and an optional action. It does not render a subtitle. Each button and the action are small Flatpack default buttons. Keep that group outside `.fp-on-backdrop` so the filled pills keep dark type. The dashboard stack uses `gap-12` between rows. The gap from a row title to its widgets stays small. Registering an `action:` is not enough. The composer keeps that button only when a widget in the row returns `truncated: true` from `prepare`. Heading buttons render in declared order, then the action. They stay on the heading when the list is not truncated. A button `visible_if` uses the same symbol or callable as a row. False hides that button only.
+A row heading is a Flatpack section title, any visible `buttons:`, and an optional action. `title_size:` is `:lg`, `:md`, or `:sm`. Omitted sizes stay `:lg`. Call `row_title_size` in the dashboard block before the rows that should inherit another size. A layout hash uses `row_title_size` on the layout and `title_size` on a row. An unknown size raises `ArgumentError` when the dashboard is defined. `description` renders as the section title subtitle when the row has a title. A description with no title is left off the heading. Each button and the action are small Flatpack default buttons. Keep that group outside `.fp-on-backdrop` so the filled pills keep dark type. The dashboard stack uses `gap-12` between rows. The gap from a row title to its widgets stays small. Registering an `action:` is not enough. The composer keeps that button only when a widget in the row returns `truncated: true` from `prepare`. Heading buttons render in declared order, then the action. They stay on the heading when the list is not truncated. A button `visible_if` uses the same symbol or callable as a row. False hides that button only.
 
 ```ruby
-row :activity, title: "Recent activity",
-    action: { label: "View all", url: "/kits" },
-    buttons: [{ label: "New", url: "/kits/new", icon: "plus", method: :post, visible_if: :can_add? }] do
-  widget :recent_press_kits, span: 12, config: { limit: 10, display: :carousel }
+RecordingStudioDashboard.register(:home) do
+  row_title_size :md
+
+  row :activity, title: "Recent activity",
+      action: { label: "View all", url: "/kits" },
+      buttons: [{ label: "New", url: "/kits/new", icon: "plus", method: :post, visible_if: :can_add? }] do
+    widget :recent_press_kits, span: 12, config: { limit: 10, display: :carousel }
+  end
+
+  row :stats, title: "Stats", title_size: :sm, description: "Downloads and views from this studio." do
+    widget :downloads, span: 6
+    widget :views, span: 6
+  end
 end
 ```
 

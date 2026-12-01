@@ -11,9 +11,17 @@ module RecordingStudioDashboard
     def self.from_layout(id, layout, policy:, header:, registry:)
       builder = new(id, policy, registry)
       builder.header(component: header) if header
+      apply_row_title_size(builder, layout)
       rows_from(layout).each { |row| builder.add_row_hash(row) }
       builder.definition
     end
+
+    def self.apply_row_title_size(builder, layout)
+      data = layout.to_h
+      size = data["row_title_size"] || data[:row_title_size]
+      builder.row_title_size(size) unless size.nil?
+    end
+    private_class_method :apply_row_title_size
 
     def self.rows_from(layout)
       data = layout.to_h
@@ -28,6 +36,7 @@ module RecordingStudioDashboard
       @header = nil
       @rows = []
       @placement_ids = []
+      @row_title_size = :lg
       @rows_factory = RowFactory.new(registry, method(:claim!))
     end
 
@@ -35,14 +44,18 @@ module RecordingStudioDashboard
       @header = Header.new(component: component)
     end
 
+    def row_title_size(size)
+      @row_title_size = @rows_factory.checked_title_size(size)
+    end
+
     def row(id, **options, &block)
       drafts = []
       RowBuilder.new(drafts).instance_eval(&block) if block
-      add_row(@rows_factory.from_options(id, drafts, options))
+      add_row(@rows_factory.from_options(id, drafts, options, @row_title_size))
     end
 
     def add_row_hash(raw)
-      add_row(@rows_factory.from_hash(raw))
+      add_row(@rows_factory.from_hash(raw, @row_title_size))
     end
 
     def definition
@@ -69,28 +82,36 @@ module RecordingStudioDashboard
   class RowFactory
     COLLAPSES = %i[expand preserve].freeze
     SPACINGS = %i[sm md lg].freeze
+    TITLE_SIZES = %i[lg md sm].freeze
 
     def initialize(registry, claim)
       @registry = registry
       @claim = claim
     end
 
-    def from_hash(raw)
+    def from_hash(raw, default_title_size = :lg)
       data = raw.to_h.transform_keys(&:to_s)
       drafts = Array(data["placements"]).map { |entry| draft_from(entry) }
-      from_options(data.fetch("id"), drafts, row_options(data))
+      from_options(data.fetch("id"), drafts, row_options(data), default_title_size)
     end
 
-    def from_options(id, drafts, options)
-      Row.new(id: id.to_sym, placements: built_placements(drafts), **attributes(options))
+    def from_options(id, drafts, options, default_title_size = :lg)
+      Row.new(id: id.to_sym, placements: built_placements(drafts), **attributes(options, default_title_size))
+    end
+
+    def checked_title_size(value)
+      symbol = title_size_symbol(value)
+      raise ArgumentError, "unknown title size #{value.inspect}" unless TITLE_SIZES.include?(symbol)
+
+      symbol
     end
 
     private
 
-    def attributes(options)
+    def attributes(options, default_title_size)
       {
-        title: options[:title],
-        description: options[:description],
+        title: options[:title], description: options[:description],
+        title_size: checked_title_size(options.fetch(:title_size, default_title_size)),
         action: HeadingAction.coerce(options[:action]),
         buttons: HeadingButton.coerce_list(options[:buttons]),
         spacing: checked(SPACINGS, options.fetch(:spacing, :lg), "spacing"),
@@ -102,15 +123,19 @@ module RecordingStudioDashboard
 
     def row_options(data)
       {
-        title: data["title"],
-        description: data["description"],
-        action: data["action"],
-        buttons: data["buttons"],
-        spacing: data["spacing"] || :lg,
-        collapse: data["collapse"] || :expand,
-        visible_if: data["visible_if"]&.to_sym,
-        empty: data["empty"] || :hide
-      }
+        title: data["title"], description: data["description"],
+        action: data["action"], buttons: data["buttons"],
+        spacing: data["spacing"] || :lg, collapse: data["collapse"] || :expand,
+        visible_if: data["visible_if"]&.to_sym, empty: data["empty"] || :hide,
+        title_size: data["title_size"]
+      }.compact
+    end
+
+    def title_size_symbol(value)
+      return value if value.is_a?(Symbol)
+      return value.to_sym if value.is_a?(String)
+
+      raise ArgumentError, "unknown title size #{value.inspect}"
     end
 
     def draft_from(entry)

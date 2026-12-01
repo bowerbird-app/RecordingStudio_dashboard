@@ -54,7 +54,8 @@ RecordingStudioDashboard.register(:home) do
     widget :recent_items, span: 12, config: { limit: 3, display: :grid }
   end
 
-  row :stats, title: "Statistics" do
+  row :stats, title: "Statistics", title_size: :sm,
+      description: "Downloads and views from this studio." do
     widget :metric, id: :downloads, span: 6, config: { label: "Downloads", value: 128 }
     widget :metric, id: :views, span: 6, config: { label: "Views", value: 960 }
   end

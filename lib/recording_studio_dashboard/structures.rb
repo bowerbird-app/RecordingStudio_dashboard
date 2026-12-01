@@ -71,10 +71,13 @@ module RecordingStudioDashboard
   end
   Placement = Data.define(:id, :widget, :span, :config, :visible_if, :mandatory, :empty_state)
   Row = Data.define(
-    :id, :title, :description, :action, :buttons, :spacing, :collapse, :visible_if, :empty_state, :placements
+    :id, :title, :description, :title_size, :action, :buttons, :spacing, :collapse, :visible_if, :empty_state,
+    :placements
   )
   Definition = Data.define(:id, :header, :rows, :policy)
   Layout = Data.define(:id, :header, :rows)
-  LaidRow = Data.define(:id, :title, :description, :action, :buttons, :spacing, :widgets, :empty_state)
+  LaidRow = Data.define(
+    :id, :title, :description, :title_size, :action, :buttons, :spacing, :widgets, :empty_state
+  )
   LaidWidget = Data.define(:id, :widget, :span, :component, :config, :preparation, :empty_state)
 end

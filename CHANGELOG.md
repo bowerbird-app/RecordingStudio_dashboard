@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0] - 2026-12-01
+
+### Added
+
+- A row accepts `title_size:` (`:lg`, `:md`, or `:sm`). The default is `:lg`. Call `row_title_size` in the dashboard block before the rows that should inherit another size. A layout hash uses `row_title_size` on the layout and `title_size` on a row. `definition_from_layout` reads both. An unknown size raises `ArgumentError` when the dashboard is defined.
+- A row `description` renders as the Flatpack section title subtitle when the row has a title. A description with no title stays off the heading.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.7.0`. Rows that omit `title_size` stay `:lg`. A stored `description` now shows under the row title. No migration and no install-generator rerun.
+
 ## [0.6.0] - 2026-11-19
 
 ### Changed
