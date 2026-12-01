@@ -5,11 +5,21 @@ module RecordingStudioDashboard
   HeadingAction = Data.define(:label, :url) do
     def self.coerce(value)
       return nil if value.nil?
-      return value if value.is_a?(self)
+      return checked(value) if value.is_a?(self)
 
       data = value.to_h.transform_keys(&:to_sym)
-      new(label: data.fetch(:label), url: data.fetch(:url))
+      new(label: copy_key(data.fetch(:label)), url: data.fetch(:url))
     end
+
+    def self.checked(value)
+      copy_key(value.label)
+      value
+    end
+
+    def self.copy_key(label)
+      Translation.key!(label, "action label", allow_nil: false)
+    end
+    private_class_method :checked, :copy_key
   end
   HeadingButton = Data.define(:label, :url, :icon, :http_method, :visible_if) do
     def self.coerce_list(value)
@@ -20,16 +30,24 @@ module RecordingStudioDashboard
     end
 
     def self.coerce(value)
-      return value if value.is_a?(self)
+      return checked_button(value) if value.is_a?(self)
 
-      data = button_hash(value)
-      new(
-        label: data.fetch(:label),
+      new(**button_attributes(button_hash(value)))
+    end
+
+    def self.checked_button(value)
+      Translation.key!(value.label, "button label", allow_nil: false)
+      value
+    end
+
+    def self.button_attributes(data)
+      {
+        label: Translation.key!(data.fetch(:label), "button label", allow_nil: false),
         url: data.fetch(:url),
         icon: icon_name(data[:icon]),
         http_method: http_method_name(data[:method]),
         visible_if: predicate(data[:visible_if])
-      )
+      }
     end
 
     def self.button_hash(value)
@@ -67,7 +85,8 @@ module RecordingStudioDashboard
 
       value.to_sym
     end
-    private_class_method :button_hash, :icon_name, :http_method_name, :allowed_methods, :predicate
+    private_class_method :checked_button, :button_attributes, :button_hash, :icon_name,
+                         :http_method_name, :allowed_methods, :predicate
   end
   Placement = Data.define(:id, :widget, :span, :config, :visible_if, :mandatory, :empty_state)
   Row = Data.define(

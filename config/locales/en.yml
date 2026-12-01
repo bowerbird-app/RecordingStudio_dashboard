@@ -1,0 +1,7 @@
+en:
+  recording_studio_dashboard:
+    rows:
+      empty: "Nothing in this section"
+    widgets:
+      empty: "Nothing to show yet"
+      error: "This widget could not be displayed."

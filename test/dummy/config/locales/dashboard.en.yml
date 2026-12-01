@@ -1,0 +1,25 @@
+en:
+  dummy:
+    rows:
+      studio: "Your studio"
+      activity: "Recent activity"
+      statistics: "Statistics"
+      statistics_description: "Downloads and views from this studio."
+      seasonal: "Seasonal notes"
+      cleared: "Cleared row"
+      vacant: "Needs content"
+      vacant_empty: "This section is waiting for content."
+      saved_board: "Saved board"
+      saved_board_description: "Figures kept on this board."
+      saved_items: "Saved items"
+    actions:
+      view_all: "View all"
+      new: "New"
+      edit: "Edit"
+    widgets:
+      overview: "Studio overview"
+      checklist: "Getting started"
+      recent_items: "Recent items"
+      recent_items_empty: "No recent items yet"
+      metric: "Metric"
+      metric_empty: "No figure yet"

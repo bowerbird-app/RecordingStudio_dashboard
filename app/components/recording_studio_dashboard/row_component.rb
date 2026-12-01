@@ -34,8 +34,8 @@ module RecordingStudioDashboard
       return if @row.title.blank?
 
       render(FlatPack::SectionTitle::Component.new(
-               title: @row.title,
-               subtitle: @row.description.presence,
+               title: copy(@row.title),
+               subtitle: copy(@row.description).presence,
                size: @row.title_size,
                spacing: :none,
                class: "fp-on-backdrop mb-0 pb-0"
@@ -51,11 +51,15 @@ module RecordingStudioDashboard
     end
 
     def action_link
-      render_button(text: @row.action.label, href: @row.action.url)
+      render_button(text: copy(@row.action.label), href: @row.action.url)
     end
 
     def heading_button(button)
-      render_button(text: button.label, href: button.url, icon: button.icon, http_method: button.http_method)
+      render_button(text: copy(button.label), href: button.url, icon: button.icon, http_method: button.http_method)
+    end
+
+    def copy(key)
+      Translation.text(key)
     end
 
     def render_button(text:, href:, icon: nil, http_method: nil)
@@ -78,8 +82,8 @@ module RecordingStudioDashboard
     end
 
     def empty_panel
-      render(FlatPack::EmptyState::Component.new(title: @row.empty_state.message || "Nothing in this section",
-                                                 size: :sm))
+      title = copy(@row.empty_state.message) || copy(Translation::ROWS_EMPTY)
+      render(FlatPack::EmptyState::Component.new(title: title, size: :sm))
     end
   end
 end

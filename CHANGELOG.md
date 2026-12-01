@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0] - 2026-12-01
+
+### Changed
+
+- Visitor copy is an I18n key. Row `title`, `description`, action `label`, button `label`, and empty-state `message` accept a Symbol or a dotted String. Widget `title`, `description`, `empty_message`, and `Preparation.empty(message:)` use the same contract. Plain sentences raise `ArgumentError` when the dashboard or widget is defined.
+- The key is stored and translated with `I18n.t` when the dashboard renders, so it follows the request locale. A missing key raises in development and test.
+- The engine ships `config/locales/en.yml` under `recording_studio_dashboard` for the empty-row, empty-widget, and widget-error sentences. Hosts override those keys and add locales in their own locale files.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.8.0`. Replace every registered sentence with a translation key and add the English (and any other locale) in the host app. `config/locales/en.yml` in the host overrides `recording_studio_dashboard.rows.empty`, `recording_studio_dashboard.widgets.empty`, and `recording_studio_dashboard.widgets.error` when the gem wording should change. No migration and no install-generator rerun. There is no compatibility path for literal strings.
+
 ## [0.7.0] - 2026-12-01
 
 ### Added

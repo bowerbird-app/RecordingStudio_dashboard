@@ -8,6 +8,8 @@
 - Accessible dummy tag `v0.55.0` (`~> 0.55`), Trashable dummy tag `v1.2.3` (`~> 1.2`, `require: false`), Root Switchable dummy tag `v0.16.1` (`~> 0.16`), Metrics dummy tag `v0.9.2` (`~> 0.9`), and Cache dummy tag `v0.7.1` (`~> 0.7`)
 - FlatPack `0.1.331` through `0.x` (`>= 0.1.331`, `< 1.0` in the gemspec; dummy GitHub tag `v0.2.0`, `~> 0.2`)
 
+From `0.8.0`, row titles, descriptions, action labels, button labels, empty-state messages, widget titles, widget descriptions, widget `empty_message`, and `Preparation.empty(message:)` are translation keys. Pass a Symbol (`:"dashboards.home.title"`) or a dotted String (`"dashboards.home.title"`). A sentence raises `ArgumentError` at registration. Add the copy to the host `config/locales`. The gem's own English lives under `recording_studio_dashboard` in the engine locale file. Override those keys in the host locale to change "Nothing in this section", "Nothing to show yet", and "This widget could not be displayed." No migration and no install-generator rerun.
+
 Dashboard headers and section titles use Flatpack `.fp-on-backdrop`, which ships in `0.1.327`. Row actions and heading buttons are default buttons and stay outside that class. A registered row action shows only when a widget `prepare` returns `Preparation.content(..., truncated: true)`. Heading `buttons:` show even when that action is hidden. Reload Flatpack CSS after the bump. Do not rebuild Tailwind for this class. Do not rerun the install generator.
 
 From `0.3.0`, integer spans 4-6 are full width on phones. Existing `span: 6` placements do not need a registration change. Pass a span hash only when a placement must keep a different phone width.

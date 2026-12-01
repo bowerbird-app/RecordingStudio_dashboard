@@ -14,7 +14,7 @@ module RecordingStudioDashboard
     end
 
     def self.empty(message: nil)
-      new(:empty, nil, message, nil)
+      new(:empty, nil, Translation.key!(message, "empty message"), nil)
     end
 
     def self.loading

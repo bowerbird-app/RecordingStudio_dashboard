@@ -2,6 +2,7 @@
 
 require "recording_studio"
 require "recording_studio_dashboard/version"
+require "recording_studio_dashboard/translation"
 require "recording_studio_dashboard/engine"
 require "recording_studio_dashboard/configuration"
 require "recording_studio_dashboard/empty_state"

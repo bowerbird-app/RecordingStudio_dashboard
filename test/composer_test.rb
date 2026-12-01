@@ -8,7 +8,7 @@ class ComposerTest < Minitest::Test
       context.loaded << config[:name]
       raise "probe failed" if config[:boom]
       return RecordingStudioDashboard::Preparation.loading if config[:loading]
-      return RecordingStudioDashboard::Preparation.empty(message: "none") if config[:value].nil?
+      return RecordingStudioDashboard::Preparation.empty if config[:value].nil?
 
       RecordingStudioDashboard::Preparation.content(config[:value], truncated: config.fetch(:truncated, false))
     end
@@ -120,9 +120,9 @@ class ComposerTest < Minitest::Test
 
   def test_empty_hide_removes_the_widget_and_empty_message_keeps_it
     RecordingStudioDashboard.register_widget(:note, component: Probe, options: %i[name value], empty: :message,
-                                                    empty_message: "Quiet")
+                                                    empty_message: "tests.quiet")
     definition = RecordingStudioDashboard.register(:notes) do
-      row :notes, title: "Notes" do
+      row :notes, title: "tests.notes" do
         widget :metric, id: :blank, span: 6, config: { name: "blank", value: nil }
         widget :note, id: :quiet, span: 6, config: { name: "quiet", value: nil }
       end
@@ -136,10 +136,10 @@ class ComposerTest < Minitest::Test
 
   def test_a_row_disappears_when_every_widget_is_hidden_unless_it_has_an_empty_state
     definition = RecordingStudioDashboard.register(:rows) do
-      row :gone, title: "Gone" do
+      row :gone, title: "tests.gone" do
         widget :setup, visible_if: :show_setup?, config: { name: "steps", value: "steps" }
       end
-      row :kept, title: "Kept", empty: { policy: :message, message: "Section is empty" } do
+      row :kept, title: "tests.kept", empty: { policy: :message, message: "tests.section_empty" } do
         widget :setup, id: :other, visible_if: :show_setup?, config: { name: "other", value: "other" }
       end
     end
@@ -227,7 +227,7 @@ class ComposerTest < Minitest::Test
   def test_layout_hash_reuses_a_registered_widget_without_registering_a_new_dashboard
     definition = RecordingStudioDashboard.definition_from_layout(
       "board-1",
-      { "rows" => [{ "id" => "saved", "title" => "Saved", "placements" => [
+      { "rows" => [{ "id" => "saved", "title" => "tests.saved", "placements" => [
         { "id" => "saved_downloads", "widget" => "metric", "span" => 12,
           "config" => { "name" => "saved", "value" => 7 } }
       ] }] }
@@ -279,86 +279,86 @@ class ComposerTest < Minitest::Test
 
   def test_row_action_stays_when_a_widget_list_is_truncated
     definition = RecordingStudioDashboard.register(:truncated) do
-      row :activity, title: "Recent activity", action: { label: "View all", url: "/all" } do
+      row :activity, title: "tests.activity", action: { label: "tests.view_all", url: "/all" } do
         widget :metric, id: :recent, config: { name: "recent", value: [1, 2], truncated: true }
       end
     end
     row = compose(definition).rows.first
 
-    assert_equal "View all", row.action.label
+    assert_equal "tests.view_all", row.action.label
     assert_equal "/all", row.action.url
   end
 
   def test_row_action_is_omitted_when_nothing_is_truncated
     definition = RecordingStudioDashboard.register(:short) do
-      row :activity, title: "Recent activity", action: { label: "View all", url: "/all" } do
+      row :activity, title: "tests.activity", action: { label: "tests.view_all", url: "/all" } do
         widget :metric, id: :recent, config: { name: "recent", value: [1] }
       end
     end
     row = compose(definition).rows.first
 
     assert_nil row.action
-    assert_equal "Recent activity", row.title
+    assert_equal "tests.activity", row.title
     assert_equal [1], row.widgets.first.preparation.data
   end
 
   def test_row_action_is_omitted_when_the_row_is_empty
     definition = RecordingStudioDashboard.register(:vacant) do
-      row :activity, title: "Recent activity", action: { label: "View all", url: "/all" },
-                     empty: { policy: :message, message: "Nothing yet" } do
+      row :activity, title: "tests.activity", action: { label: "tests.view_all", url: "/all" },
+                     empty: { policy: :message, message: "tests.nothing_yet" } do
         widget :metric, id: :recent, config: { name: "recent", value: nil }
       end
     end
     row = compose(definition).rows.first
 
     assert_nil row.action
-    assert_equal "Recent activity", row.title
+    assert_equal "tests.activity", row.title
     assert_empty row.widgets
   end
 
   def test_heading_buttons_stay_when_nothing_is_truncated
     definition = RecordingStudioDashboard.register(:buttons) do
-      row :activity, title: "Recent activity",
-                     action: { label: "View all", url: "/all" },
-                     buttons: [{ label: "New", url: "/new" }] do
+      row :activity, title: "tests.activity",
+                     action: { label: "tests.view_all", url: "/all" },
+                     buttons: [{ label: "tests.new", url: "/new" }] do
         widget :metric, id: :recent, config: { name: "recent", value: [1] }
       end
     end
     row = compose(definition).rows.first
 
     assert_nil row.action
-    assert_equal ["New"], row.buttons.map(&:label)
+    assert_equal ["tests.new"], row.buttons.map(&:label)
     assert_equal ["/new"], row.buttons.map(&:url)
   end
 
   def test_heading_buttons_keep_declared_order_when_the_action_shows
     definition = RecordingStudioDashboard.register(:ordered) do
-      row :activity, title: "Recent activity",
-                     action: { label: "View all", url: "/all" },
-                     buttons: [{ label: "New", url: "/new" }, { label: "Edit", url: "/edit" }] do
+      row :activity, title: "tests.activity",
+                     action: { label: "tests.view_all", url: "/all" },
+                     buttons: [{ label: "tests.new", url: "/new" }, { label: "tests.edit", url: "/edit" }] do
         widget :metric, id: :recent, config: { name: "recent", value: [1, 2], truncated: true }
       end
     end
     row = compose(definition).rows.first
 
-    assert_equal "View all", row.action.label
-    assert_equal %w[New Edit], row.buttons.map(&:label)
+    assert_equal "tests.view_all", row.action.label
+    assert_equal %w[tests.new tests.edit], row.buttons.map(&:label)
   end
 
   def test_heading_button_visible_if_hides_that_button_only
     @context = Context.new(show_setup: false)
     definition = RecordingStudioDashboard.register(:gated_buttons) do
-      row :activity, title: "Recent activity",
+      row :activity, title: "tests.activity",
                      buttons: [
-                       { label: "New", url: "/new" },
-                       { label: "Archive", url: "/old", visible_if: :show_setup? }
+                       { label: "tests.new", url: "/new" },
+                       { label: "tests.archive", url: "/old", visible_if: :show_setup? }
                      ] do
         widget :metric, id: :recent, config: { name: "recent", value: [1] }
       end
     end
     row = compose(definition).rows.first
 
-    assert_equal ["New"], row.buttons.map(&:label)
+    assert_equal ["tests.new"], row.buttons.map(&:label)
   end
 
   def test_layout_hash_accepts_heading_buttons
@@ -366,9 +366,9 @@ class ComposerTest < Minitest::Test
       "board-buttons",
       { "rows" => [{
         "id" => "saved",
-        "title" => "Saved",
+        "title" => "tests.saved",
         "buttons" => [{
-          "label" => "New",
+          "label" => "tests.new",
           "url" => "/new",
           "icon" => "plus",
           "method" => "post",
@@ -382,7 +382,7 @@ class ComposerTest < Minitest::Test
     )
     button = compose(definition).rows.first.buttons.first
 
-    assert_equal "New", button.label
+    assert_equal "tests.new", button.label
     assert_equal "/new", button.url
     assert_equal "plus", button.icon
     assert_equal :post, button.http_method
@@ -395,7 +395,7 @@ class ComposerTest < Minitest::Test
       "board-hidden-button",
       { "rows" => [{
         "id" => "saved",
-        "buttons" => [{ "label" => "Archive", "url" => "/old", "visible_if" => "show_setup?" }],
+        "buttons" => [{ "label" => "tests.archive", "url" => "/old", "visible_if" => "show_setup?" }],
         "placements" => [{
           "id" => "saved_downloads", "widget" => "metric", "span" => 12,
           "config" => { "name" => "saved", "value" => 7 }
@@ -409,16 +409,16 @@ class ComposerTest < Minitest::Test
   def test_heading_button_keeps_a_predicate_and_drops_a_blank_icon
     visible = lambda(&:show_setup?)
     ready = RecordingStudioDashboard::HeadingButton.new(
-      label: "Kept", url: "/kept", icon: nil, http_method: nil, visible_if: nil
+      label: "tests.kept_button", url: "/kept", icon: nil, http_method: nil, visible_if: nil
     )
     definition = RecordingStudioDashboard.register(:shaped) do
-      row :activity, buttons: [ready, { label: "New", url: "/new", icon: "", visible_if: visible }] do
+      row :activity, buttons: [ready, { label: "tests.new", url: "/new", icon: "", visible_if: visible }] do
         widget :metric, id: :recent, config: { name: "recent", value: [1] }
       end
     end
     buttons = compose(definition).rows.first.buttons
 
-    assert_equal %w[Kept New], buttons.map(&:label)
+    assert_equal %w[tests.kept_button tests.new], buttons.map(&:label)
     assert_nil buttons.last.icon
     assert_equal visible, buttons.last.visible_if
   end
@@ -438,7 +438,7 @@ class ComposerTest < Minitest::Test
   def test_unknown_heading_button_method_raises
     error = assert_raises(ArgumentError) do
       RecordingStudioDashboard.register(:bad_method) do
-        row :activity, buttons: [{ label: "New", url: "/new", method: :foo }] do
+        row :activity, buttons: [{ label: "tests.new", url: "/new", method: :foo }] do
           widget :metric, id: :recent, config: { name: "recent", value: [1] }
         end
       end
@@ -450,7 +450,7 @@ class ComposerTest < Minitest::Test
   def test_heading_buttons_must_be_a_list
     error = assert_raises(ArgumentError) do
       RecordingStudioDashboard.register(:bad_buttons) do
-        row :activity, buttons: { label: "New", url: "/new" } do
+        row :activity, buttons: { label: "tests.new", url: "/new" } do
           widget :metric, id: :recent, config: { name: "recent", value: [1] }
         end
       end
@@ -461,37 +461,37 @@ class ComposerTest < Minitest::Test
 
   def test_row_title_size_defaults_to_lg
     definition = RecordingStudioDashboard.register(:default_size) do
-      row :studio, title: "Studio", description: "The main room" do
+      row :studio, title: :"tests.studio", description: "tests.main_room" do
         widget :metric, id: :downloads, config: { name: "downloads", value: 4 }
       end
     end
     row = compose(definition).rows.first
 
     assert_equal :lg, row.title_size
-    assert_equal "The main room", row.description
-    assert_equal "Studio", row.title
+    assert_equal "tests.main_room", row.description
+    assert_equal "tests.studio", row.title
   end
 
   def test_row_title_size_can_override_the_dashboard_default
     definition = RecordingStudioDashboard.register(:sized) do
       row_title_size :md
-      row :studio, title: "Studio" do
+      row :studio, title: "tests.studio" do
         widget :metric, id: :downloads, config: { name: "downloads", value: 4 }
       end
-      row :stats, title: "Stats", title_size: :sm, description: "Downloads and views" do
+      row :stats, title: "tests.stats", title_size: :sm, description: "tests.downloads" do
         widget :metric, id: :views, config: { name: "views", value: 1 }
       end
     end
     rows = compose(definition).rows
 
     assert_equal %i[md sm], rows.map(&:title_size)
-    assert_equal [nil, "Downloads and views"], rows.map(&:description)
+    assert_equal [nil, "tests.downloads"], rows.map(&:description)
   end
 
   def test_unknown_row_title_size_raises
     error = assert_raises(ArgumentError) do
       RecordingStudioDashboard.register(:bad_size) do
-        row :studio, title: "Studio", title_size: :xl do
+        row :studio, title: "tests.studio", title_size: :xl do
           widget :metric, id: :downloads, config: { name: "downloads", value: 4 }
         end
       end
@@ -526,8 +526,8 @@ class ComposerTest < Minitest::Test
         "rows" => [
           {
             "id" => "saved",
-            "title" => "Saved",
-            "description" => "From the board",
+            "title" => "tests.saved",
+            "description" => "tests.from_board",
             "title_size" => "sm",
             "placements" => [{
               "id" => "saved_downloads", "widget" => "metric", "span" => 12,
@@ -536,7 +536,7 @@ class ComposerTest < Minitest::Test
           },
           {
             "id" => "other",
-            "title" => "Other",
+            "title" => "tests.other",
             "placements" => [{
               "id" => "other_views", "widget" => "metric", "span" => 12,
               "config" => { "name" => "other", "value" => 2 }
@@ -548,7 +548,7 @@ class ComposerTest < Minitest::Test
     rows = compose(definition).rows
 
     assert_equal %i[sm md], rows.map(&:title_size)
-    assert_equal ["From the board", nil], rows.map(&:description)
+    assert_equal ["tests.from_board", nil], rows.map(&:description)
   end
 
   def test_layout_hash_rejects_an_unknown_title_size
@@ -564,7 +564,7 @@ class ComposerTest < Minitest::Test
 
   def test_personalised_override_keeps_title_size_and_description
     definition = RecordingStudioDashboard.register(:personal_size, policy: :personalised) do
-      row :studio, title: "Studio", description: "Kept", title_size: :sm do
+      row :studio, title: "tests.studio", description: "tests.kept_description", title_size: :sm do
         widget :metric, id: :downloads, span: 6, mandatory: true, config: { name: "downloads", value: 4 }
         widget :setup, id: :setup, span: 6, config: { name: "steps", value: "steps" }
       end
@@ -573,7 +573,7 @@ class ComposerTest < Minitest::Test
     row = compose(definition, overrides).rows.first
 
     assert_equal :sm, row.title_size
-    assert_equal "Kept", row.description
+    assert_equal "tests.kept_description", row.description
     assert_equal [:downloads], row.widgets.map(&:id)
   end
 
@@ -588,11 +588,11 @@ class ComposerTest < Minitest::Test
 
   def register_home
     RecordingStudioDashboard.register(:home) do
-      row :studio, title: "Studio" do
+      row :studio, title: "tests.studio" do
         widget :metric, id: :downloads, span: 6, config: { name: "downloads", value: 4 }
         widget :setup, id: :setup, span: 6, config: { name: "steps", value: "steps" }, visible_if: :show_setup?
       end
-      row :stats, title: "Stats" do
+      row :stats, title: "tests.stats" do
         widget :metric, id: :recent, span: 12, config: { name: "recent", value: [1, 2, 3] }
       end
     end

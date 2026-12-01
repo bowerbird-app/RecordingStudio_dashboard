@@ -4,6 +4,14 @@ module RecordingStudioDashboard
   class Engine < ::Rails::Engine
     isolate_namespace RecordingStudioDashboard
 
+    # config/locales is also on the engine load path. Appending here keeps the
+    # gem copy available even if a host trims the default locale paths.
+    initializer "recording_studio_dashboard.i18n" do |app|
+      locales = RecordingStudioDashboard::Engine.root.join("config/locales")
+      added = Dir[locales.join("*.{rb,yml}").to_s, locales.join("**", "*.{rb,yml}").to_s]
+      app.config.i18n.load_path += added.uniq
+    end
+
     class << self
       def apply_model_extensions(target)
         apply_extensions(target, extensions_for(:model, extension_keys_for(target)))

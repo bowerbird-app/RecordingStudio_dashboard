@@ -12,7 +12,8 @@ module RecordingStudioDashboard
     def self.attributes(id, component, attrs)
       {
         id: id.to_sym, component: required_component(id, component),
-        title: attrs[:title], description: attrs[:description],
+        title: Translation.key!(attrs[:title], "title"),
+        description: Translation.key!(attrs[:description], "description"),
         default_span: Integer(attrs.fetch(:default_span, 12)),
         supported_spans: attrs.fetch(:supported_spans, 1..12),
         options: Array(attrs.fetch(:options, [])).map(&:to_sym),

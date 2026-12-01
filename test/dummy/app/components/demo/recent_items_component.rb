@@ -10,7 +10,9 @@ module Demo
     ].freeze
 
     def self.prepare(_context, config)
-      return RecordingStudioDashboard::Preparation.empty(message: "No recent items yet") if config[:source].to_s == "empty"
+      if config[:source].to_s == "empty"
+        return RecordingStudioDashboard::Preparation.empty(message: "dummy.widgets.recent_items_empty")
+      end
 
       limit = Integer(config.fetch(:limit, 3))
       display = config.fetch(:display, :grid).to_sym

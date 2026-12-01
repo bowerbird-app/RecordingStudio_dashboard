@@ -110,7 +110,7 @@ module RecordingStudioDashboard
 
     def attributes(options, default_title_size)
       {
-        title: options[:title], description: options[:description],
+        **copy_attributes(options),
         title_size: checked_title_size(options.fetch(:title_size, default_title_size)),
         action: HeadingAction.coerce(options[:action]),
         buttons: HeadingButton.coerce_list(options[:buttons]),
@@ -118,6 +118,13 @@ module RecordingStudioDashboard
         collapse: checked(COLLAPSES, options.fetch(:collapse, :expand), "collapse"),
         visible_if: options[:visible_if],
         empty_state: EmptyState.coerce(options.fetch(:empty, :hide))
+      }
+    end
+
+    def copy_attributes(options)
+      {
+        title: Translation.key!(options[:title], "title"),
+        description: Translation.key!(options[:description], "description")
       }
     end
 

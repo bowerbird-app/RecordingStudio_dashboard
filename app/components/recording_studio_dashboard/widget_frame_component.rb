@@ -60,7 +60,7 @@ module RecordingStudioDashboard
       when :content then render_widget
       when :empty then empty_body
       when :loading then render(FlatPack::Skeleton::Component.new(variant: :rectangle))
-      when :error then render(FlatPack::Alert::Component.new(title: "This widget could not be displayed.",
+      when :error then render(FlatPack::Alert::Component.new(title: copy(Translation::WIDGETS_ERROR),
                                                              style: :danger))
       end
     end
@@ -79,7 +79,13 @@ module RecordingStudioDashboard
     end
 
     def empty_message
-      @widget.preparation.message || @widget.empty_state.message || "Nothing to show yet"
+      copy(@widget.preparation.message) ||
+        copy(@widget.empty_state.message) ||
+        copy(Translation::WIDGETS_EMPTY)
+    end
+
+    def copy(key)
+      Translation.text(key)
     end
   end
 end

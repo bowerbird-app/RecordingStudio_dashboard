@@ -35,14 +35,32 @@ A row heading is a Flatpack section title, any visible heading buttons, and an o
 8. Drop a row that has no placements left and whose empty policy is `:hide`.
 9. Assign effective spans, then render.
 
-One widget error is logged and shown as an alert. The rest of the dashboard still renders.
+One widget error is logged and shown as an alert. The rest of the dashboard still renders. The alert title is `recording_studio_dashboard.widgets.error`.
+
+## Copy
+
+Visitor-facing registration fields are I18n keys, not sentences. That covers row `title` and `description`, action `label`, button `label`, empty-state `message`, widget `title`, `description`, and `empty_message`, and `Preparation.empty(message:)`.
+
+A key is a Symbol (`:"dashboards.home.title"`) or a dotted String (`"dashboards.home.title"`). Segments are lowercase letters, digits, and underscores. A String must contain a dot. The builder stores the key as a String and does not call `I18n.t`. The row and widget frame translate when they render, so a later request in another locale sees that locale's copy.
+
+`nil` leaves the field off. A plain sentence, an undotted String, or any other object raises `ArgumentError` while the dashboard or widget is defined. In development and test a missing translation raises `I18n::MissingTranslationData`. Production keeps Rails' usual missing-translation result.
+
+The engine loads `config/locales/en.yml`. Those keys are the fallbacks when a row or widget has no message of its own:
+
+| Key | English |
+| --- | --- |
+| `recording_studio_dashboard.rows.empty` | Nothing in this section |
+| `recording_studio_dashboard.widgets.empty` | Nothing to show yet |
+| `recording_studio_dashboard.widgets.error` | This widget could not be displayed. |
+
+A host overrides any of those keys, or adds another locale, in the app's `config/locales`. Row and widget copy for the product lives in the host locale file and is passed in as a key. A layout hash uses the same dotted strings.
 
 ## Single card
 
 ```ruby
 RecordingStudioDashboard.register_widget :overview, component: OverviewComponent, default_span: 6
 
-row :studio, title: "Your studio" do
+row :studio, title: "dashboards.home.studio" do
   widget :overview, span: 6
 end
 ```
@@ -52,7 +70,7 @@ end
 ## Collection
 
 ```ruby
-row :activity, title: "Recent activity" do
+row :activity, title: "dashboards.home.activity" do
   widget :recent_items, span: 12, config: { limit: 10, display: :carousel, sort: :recent_activity }
 end
 ```
@@ -68,11 +86,11 @@ RecordingStudioDashboard.register_widget(
   default_span: 6,
   options: %i[label value],
   empty: :message,
-  empty_message: "No figure yet",
+  empty_message: "widgets.metric.empty",
   permission: ->(context) { context.permit_metrics? }
 )
 
-row :stats, title: "Stats" do
+row :stats, title: "dashboards.home.stats" do
   widget :metric, id: :downloads, span: 6, config: { label: "Downloads", value: 128 }
   widget :metric, id: :views, span: 6, config: { label: "Views", value: 0 }
 end
@@ -83,7 +101,7 @@ end
 ## Two widgets in one row
 
 ```ruby
-row :studio, title: "Your studio" do
+row :studio, title: "dashboards.home.studio" do
   widget :overview, span: 6, mandatory: true
   widget :checklist, span: 6 do
     visible_if :onboarding_incomplete?
@@ -106,11 +124,11 @@ Placement and widget empty policies use the same names.
 | Policy | Result |
 | --- | --- |
 | `:hide` | The placement is removed. A row with no placements left is removed too. |
-| `:message` | Flatpack empty state, using the preparation message or the configured message. |
+| `:message` | Flatpack empty state. The title is the preparation message key, then the configured message key, then `recording_studio_dashboard.widgets.empty`. |
 | `:placeholder` | Flatpack skeleton. |
 | `:custom` | The configured component, with `context:`, `config:`, and `preparation:`. |
 
-A row can set `empty: { policy: :message, message: "This section is waiting for content." }` so the heading remains after its widgets are empty.
+A row can set `empty: { policy: :message, message: "dashboards.home.vacant_empty" }` so the heading remains after its widgets are empty. `message` is a translation key. With no message, the row uses `recording_studio_dashboard.rows.empty`.
 
 ## Width
 
@@ -136,7 +154,7 @@ A custom `Policy` may turn individual flags on. `Policy.resolve` accepts `:fixed
 
 ## Widget contract
 
-`register_widget` accepts `component`, `title`, `description`, `default_span`, `supported_spans`, `options`, `permission`, `visible_if`, `empty`, `empty_message`, and `empty_component`. A type `visible_if` applies to every placement of that widget.
+`register_widget` accepts `component`, `title`, `description`, `default_span`, `supported_spans`, `options`, `permission`, `visible_if`, `empty`, `empty_message`, and `empty_component`. `title`, `description`, and `empty_message` are translation keys. A type `visible_if` applies to every placement of that widget.
 
 Unknown `config` keys raise `ArgumentError` at registration time. A span outside `supported_spans` raises too.
 

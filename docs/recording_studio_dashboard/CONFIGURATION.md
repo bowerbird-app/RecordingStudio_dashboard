@@ -8,6 +8,8 @@
 
 Register dashboards in `config/initializers/recording_studio_dashboard.rb`. See `ARCHITECTURE.md`.
 
+The engine loads `config/locales/en.yml` and appends that directory from the `recording_studio_dashboard.i18n` initializer. Gem sentences sit under `recording_studio_dashboard`. A host overrides those keys, and adds locales, in the host `config/locales` files. Row titles and the other registration strings are keys in the host locale, not sentences in the initializer.
+
 The engine still loads host config in this order.
 
 1. `Configuration#initialize`
