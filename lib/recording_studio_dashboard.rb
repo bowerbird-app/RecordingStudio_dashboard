@@ -16,6 +16,8 @@ require "recording_studio_dashboard/overrides"
 require "recording_studio_dashboard/placement_draft"
 require "recording_studio_dashboard/definition_builder"
 require "recording_studio_dashboard/override_applier"
+require "recording_studio_dashboard/widget_preparer"
+require "recording_studio_dashboard/widget_fragment"
 require "recording_studio_dashboard/composer"
 
 module RecordingStudioDashboard
@@ -48,6 +50,16 @@ module RecordingStudioDashboard
       widget
     end
 
+    def lookup_definition(id)
+      key = id.to_sym
+      return registry.dashboard(key) if registry.dashboard?(key)
+
+      found = configuration.definition_finder&.call(id)
+      raise ActiveRecord::RecordNotFound, "unknown dashboard #{id}" if found.nil?
+
+      found
+    end
+
     def definition_from_layout(id, layout, policy: :user_created, header: nil)
       DefinitionBuilder.from_layout(id, layout, policy: policy, header: header, registry: registry)
     end
@@ -58,7 +70,7 @@ module RecordingStudioDashboard
 
     def present(definition, context:, actor: nil, overrides: nil)
       chosen = overrides || preferences_for(definition, actor)
-      DashboardComponent.new(definition: definition, context: context, overrides: chosen)
+      DashboardComponent.new(definition: definition, context: context, overrides: chosen, actor: actor)
     end
 
     def preferences_for(definition, actor)

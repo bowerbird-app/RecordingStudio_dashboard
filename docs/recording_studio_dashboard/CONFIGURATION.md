@@ -6,6 +6,14 @@
 
 `to_h` returns the count of callbacks registered on each hook.
 
+Lazy widget frames need three settings.
+
+`context_builder` is a callable of `definition:`, `controller:`, and `actor:`. It returns the context the frame uses for `permission` and `visible_if`. The page and the frame must agree, or a person can request a widget the page hid.
+
+`actor` is an optional callable of the controller. When it is unset, the frame uses the Warden user, then `RecordingStudio.configuration.actor`. No actor means 401.
+
+`definition_finder` is an optional callable of an id. Registered dashboards are found first. The finder loads a user-created definition, such as a saved board, when the id is not registered. Return nil when the id is unknown. The frame then responds 404.
+
 Register dashboards in `config/initializers/recording_studio_dashboard.rb`. See `ARCHITECTURE.md`.
 
 The engine loads `config/locales/en.yml` and appends that directory from the `recording_studio_dashboard.i18n` initializer. Gem sentences sit under `recording_studio_dashboard`. A host overrides those keys, and adds locales, in the host `config/locales` files. Row titles and the other registration strings are keys in the host locale, not sentences in the initializer.

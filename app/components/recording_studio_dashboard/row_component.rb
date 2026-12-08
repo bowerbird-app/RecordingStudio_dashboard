@@ -4,10 +4,12 @@ require "flat_pack"
 
 module RecordingStudioDashboard
   class RowComponent < ViewComponent::Base
-    def initialize(row:, context:)
+    def initialize(row:, context:, actor: nil, dashboard_id: nil)
       super()
       @row = row
       @context = context
+      @actor = actor
+      @dashboard_id = dashboard_id
     end
 
     def call
@@ -74,7 +76,8 @@ module RecordingStudioDashboard
 
       render(FlatPack::Grid::Component.new(cols: 12, gap: @row.spacing)) do |grid|
         @row.widgets.each do |widget|
-          frame = WidgetFrameComponent.new(widget: widget, context: @context)
+          frame = WidgetFrameComponent.new(widget: widget, context: @context, actor: @actor,
+                                           dashboard_id: @dashboard_id)
           grid.with_item(span: WidgetFrameComponent.item_span(widget.span), class: "min-w-0",
                          data: frame.frame_data) { render(frame) }
         end

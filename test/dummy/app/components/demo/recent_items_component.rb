@@ -9,6 +9,10 @@ module Demo
       { title: "Radio session", detail: "Updated this morning" }
     ].freeze
 
+    def self.cache_key(_context, config)
+      ["recent", config[:limit], config[:display], config[:source]].join("/")
+    end
+
     def self.prepare(_context, config)
       if config[:source].to_s == "empty"
         return RecordingStudioDashboard::Preparation.empty(message: "dummy.widgets.recent_items_empty")

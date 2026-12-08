@@ -3,7 +3,41 @@
 require "flat_pack"
 
 module RecordingStudioDashboard
+  module CachesWidgetBody
+    def cached_body
+      key = WidgetFragment.key(widget: @widget, context: @context, actor: @actor)
+      cached = WidgetFragment.read(fragment_controller, key)
+      return cached.html_safe if cached
+
+      markup = body
+      store_fragment(key, markup)
+      markup
+    end
+
+    def store_fragment(key, markup)
+      return if @widget.preparation&.state == :error
+
+      WidgetFragment.write(fragment_controller, key, markup.to_s)
+    end
+
+    def fragment_controller
+      return unless helpers.respond_to?(:controller)
+
+      helpers.controller
+    end
+
+    def ensure_preparation
+      return if @widget.preparation
+
+      type = RecordingStudioDashboard.registry.widget(@widget.widget)
+      preparation = Composer.prepare_widget(type: type, placement: @widget, context: @context)
+      @widget = @widget.with(preparation: preparation)
+    end
+  end
+
   class WidgetFrameComponent < ViewComponent::Base
+    include CachesWidgetBody
+
     # Integer placements map onto Flatpack Grid cols: 12. A hash placement is
     # returned unchanged. Spans 4-6 are full width at base (2 of 2 tracks).
     # Tailwind scans GRID_UTILITIES. Flatpack emits those names at runtime.
@@ -37,25 +71,55 @@ module RecordingStudioDashboard
       ITEM_SPANS.fetch(span)
     end
 
-    def initialize(widget:, context:)
+    def self.dom_id(dashboard_id, placement_id)
+      "recording_studio_dashboard_#{dashboard_id}_#{placement_id}"
+    end
+
+    def initialize(widget:, context:, actor: nil, dashboard_id: nil, inline: false)
       super()
       @widget = widget
       @context = context
+      @actor = actor
+      @dashboard_id = dashboard_id
+      @inline = inline
     end
 
     def call
-      body
+      return placeholder if @widget.loading == :lazy && !@inline
+
+      markup = cached_body
+      return markup unless @inline
+
+      tag.turbo_frame(id: frame_dom_id) { markup }
     end
 
     def frame_data
       { dashboard_placement: @widget.id, dashboard_widget: @widget.widget,
         dashboard_span: SpanMath.layout_width(@widget.span),
-        dashboard_state: @widget.preparation.state }
+        dashboard_state: @widget.preparation&.state || :deferred,
+        dashboard_loading: @widget.loading || :eager }
     end
 
     private
 
+    def placeholder
+      tag.turbo_frame(id: frame_dom_id, src: frame_src, loading: "lazy") do
+        render(FlatPack::Skeleton::Component.new(variant: :rectangle))
+      end
+    end
+
+    def frame_src
+      raise ArgumentError, "lazy widget #{@widget.id} needs the dashboard id for its frame" if @dashboard_id.nil?
+
+      helpers.recording_studio_dashboard.widget_path(@dashboard_id, @widget.id)
+    end
+
+    def frame_dom_id
+      self.class.dom_id(@dashboard_id, @widget.id)
+    end
+
     def body
+      ensure_preparation
       case @widget.preparation.state
       when :content then render_widget
       when :empty then empty_body

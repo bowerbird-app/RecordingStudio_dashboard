@@ -157,7 +157,8 @@ module RecordingStudioDashboard
         config: data["config"] || {},
         visible_if: data["visible_if"]&.to_sym,
         mandatory: data["mandatory"] == true,
-        empty: data["empty"]
+        empty: data["empty"],
+        loading: data["loading"]
       }
     end
 

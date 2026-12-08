@@ -10,6 +10,11 @@ module RecordingStudioDashboard
       @visible_if = options[:visible_if]
       @mandatory = options.fetch(:mandatory, false)
       @empty = options[:empty]
+      @loading = checked_loading(options[:loading])
+    end
+
+    def loading(value)
+      @loading = checked_loading(value)
     end
 
     def visible_if(predicate)
@@ -54,7 +59,8 @@ module RecordingStudioDashboard
         config: normalize(type),
         visible_if: @visible_if,
         mandatory: @mandatory == true,
-        empty_state: resolved_empty(type)
+        empty_state: resolved_empty(type),
+        loading: @loading
       )
     end
 
@@ -62,6 +68,15 @@ module RecordingStudioDashboard
       return type.empty_state if @empty.nil?
 
       EmptyState.coerce(@empty)
+    end
+
+    def checked_loading(value)
+      return if value.nil?
+
+      symbol = value.to_sym
+      raise ArgumentError, "unknown loading #{value.inspect}" unless %i[eager lazy].include?(symbol)
+
+      symbol
     end
 
     def normalize(type)
