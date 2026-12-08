@@ -17,7 +17,7 @@
 - Hosts that need a below-the-fold widget in the first response set `loading: :eager`. Hosts that need the first row deferred set `loading: :lazy`.
 - Add `self.cache_key(context, config)` only on widgets whose output should be fragment cached. Include the workspace in that version when the context does not expose `root_recording` or `root`.
 - No migration and no install-generator rerun.
-- Development and dummy Gemfiles raise `rack` to `>= 3.2.9` and `websocket-driver` to `>= 0.9.2` so `bundler-audit` stays clear. Hosts that vendor these lockfiles pick up the same floors.
+- Development and dummy Gemfiles pin `rack` to `~> 3.2, >= 3.2.9` and `websocket-driver` to `~> 0.9, >= 0.9.2` so `bundler-audit` stays clear. Hosts that vendor these lockfiles pick up the same floors.
 
 ## [0.8.0] - 2026-12-01
 

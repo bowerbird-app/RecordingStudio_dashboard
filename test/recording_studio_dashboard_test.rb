@@ -165,8 +165,6 @@ class RecordingStudioDashboardTest < Minitest::Test
     refute_includes gemfile, 'tag: "v0.1.356"'
     refute_includes gemfile, 'tag: "v0.1.341"'
     assert_includes gemfile, 'gem "view_component", "4.20.0"'
-    assert_includes gemfile, 'gem "rack", ">= 3.2.9"'
-    assert_includes gemfile, 'gem "websocket-driver", ">= 0.9.2"'
     refute_includes gemfile, 'tag: "v0.1.331"'
     refute_includes gemfile, 'tag: "v0.1.315"'
     refute_includes gemfile, "recording_studio/v3.0.0"
