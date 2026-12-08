@@ -88,7 +88,7 @@ module RecordingStudioDashboard
     private_class_method :checked_button, :button_attributes, :button_hash, :icon_name,
                          :http_method_name, :allowed_methods, :predicate
   end
-  Placement = Data.define(:id, :widget, :span, :config, :visible_if, :mandatory, :empty_state)
+  Placement = Data.define(:id, :widget, :span, :config, :visible_if, :mandatory, :empty_state, :loading)
   Row = Data.define(
     :id, :title, :description, :title_size, :action, :buttons, :spacing, :collapse, :visible_if, :empty_state,
     :placements
@@ -98,5 +98,9 @@ module RecordingStudioDashboard
   LaidRow = Data.define(
     :id, :title, :description, :title_size, :action, :buttons, :spacing, :widgets, :empty_state
   )
-  LaidWidget = Data.define(:id, :widget, :span, :component, :config, :preparation, :empty_state)
+  LaidWidget = Data.define(:id, :widget, :span, :component, :config, :preparation, :empty_state, :loading) do
+    def deferred?
+      loading == :lazy && preparation.nil?
+    end
+  end
 end

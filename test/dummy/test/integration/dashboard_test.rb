@@ -23,10 +23,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "[data-dashboard-row=studio] .fp-grid__item[data-dashboard-placement=overview].min-w-0.col-span-2.md\\:col-span-2.lg\\:col-span-6"
     assert_select "[data-dashboard-row=studio] .fp-grid__item[data-dashboard-placement=checklist].min-w-0.col-span-2.md\\:col-span-2.lg\\:col-span-6"
     assert_select "[data-dashboard-row=activity] .fp-grid__item[data-dashboard-placement=recent_items].min-w-0.col-span-2.md\\:col-span-4.lg\\:col-span-12"
-    assert_select "[data-dashboard-placement=recent_items] [data-collection-item]", count: 3
-    assert_select "[data-dashboard-placement=downloads]"
-    assert_select "[data-dashboard-placement=views]"
-    assert_includes response.body, "Spring release"
+    assert_select "[data-dashboard-placement=recent_items] turbo-frame[loading=lazy]"
+    assert_select "[data-dashboard-placement=downloads] turbo-frame[loading=lazy]"
+    assert_select "[data-dashboard-placement=views] turbo-frame[loading=lazy]"
+    assert_select "[data-dashboard-placement=overview] turbo-frame", count: 0
+    assert_select "[data-dashboard-placement=recent_items] [data-collection-item]", count: 0
+    refute_includes response.body, "Spring release"
     refute_includes response.body, "Radio session"
     refute_includes response.body, "Two different widgets share this row."
     refute_includes response.body, "One widget owns every card inside it."
@@ -38,8 +40,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "[data-dashboard-row=studio].gap-3"
     assert_select "[data-dashboard-placement=overview] .fp-section-title h3", text: "Studio overview"
     assert_select "[data-dashboard-placement=checklist] .fp-section-title h3", text: "Getting started"
-    assert_select "[data-dashboard-placement=downloads] .fp-section-title h3", text: "Downloads"
-    assert_select "[data-dashboard-placement=recent_items] .fp-section-title h3", text: "Spring release"
+    assert_select "[data-dashboard-placement=downloads] .fp-section-title h3", count: 0
+    assert_select "[data-dashboard-placement=recent_items] .fp-section-title h3", count: 0
     assert_select "[data-dashboard-placement=overview] .border-b", count: 0
     assert_select "[data-dashboard-placement=checklist] .border-b", count: 0
     assert_select "[data-dashboard-placement=recent_items] .border-b", count: 0
@@ -59,7 +61,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "[data-dashboard=carousel] [data-dashboard-placement=recent_items] .fp-section-title h3",
                   text: "Radio session"
     refute_includes response.body, "configured as a carousel."
-    assert_select "[data-dashboard-placement=carousel_views]", text: /0/
+    assert_select "[data-dashboard-placement=carousel_views] turbo-frame[loading=lazy]"
+    assert_select "[data-dashboard-placement=carousel_downloads] turbo-frame[loading=lazy]"
     assert_backdrop_page_text
   end
 
@@ -122,7 +125,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "[data-dashboard-placement=saved_downloads]"
-    assert_select "[data-dashboard-placement=saved_items] [data-collection-item]", count: 2
+    assert_select "[data-dashboard-placement=saved_items] turbo-frame[loading=lazy]"
+    assert_select "[data-dashboard-placement=saved_items] [data-collection-item]", count: 0
     assert_includes response.body, "Saves"
     refute_includes response.body, "Radio session"
     assert_background_image

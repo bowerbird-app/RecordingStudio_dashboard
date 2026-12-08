@@ -19,7 +19,7 @@ Dashboard
 
 Flatpack draws cards, grids, carousels, empty states, and alerts. This gem decides which placements remain and how wide they are.
 
-A row heading is a Flatpack section title, any visible heading buttons, and an optional action. `title_size` is `:lg`, `:md`, or `:sm`. The default is `:lg`. `row_title_size` in the definition block sets the default for rows that follow it and omit `title_size`. A layout hash accepts `row_title_size` beside `rows`, and `title_size` on each row. An unknown size raises `ArgumentError` while the dashboard is defined. `description` is the section title subtitle when the row has a title. A description without a title is not rendered. Personalised overrides and `definition_from_layout` keep the size and description on the row. The composer keeps a registered action only when any laid widget's preparation is truncated. Heading buttons stay in declared order, to the left of that action, unless a button's own `visible_if` is false. The title uses Flatpack section title spacing `:none`, and the row uses a small gap above the widget grid. The dashboard stack uses Tailwind `gap-12` between the header and each row. The header and the section title use `.fp-on-backdrop` so page text follows a layout photo. The action and the heading buttons are small Flatpack default buttons and stay outside that class, in one group with the same gap. Default button text aliases `--surface-content-color`, which the class retargets, so a filled pill inside it would paint light type on a light fill. The widget grid does not use the class, so cards and other widget text keep their own color.
+A row heading is a Flatpack section title, any visible heading buttons, and an optional action. `title_size` is `:lg`, `:md`, or `:sm`. The default is `:lg`. `row_title_size` in the definition block sets the default for rows that follow it and omit `title_size`. A layout hash accepts `row_title_size` beside `rows`, and `title_size` on each row. An unknown size raises `ArgumentError` while the dashboard is defined. `description` is the section title subtitle when the row has a title. A description without a title is not rendered. Personalised overrides and `definition_from_layout` keep the size and description on the row. The composer keeps a registered action when any eager widget's preparation is truncated, or when the row still has a deferred widget. Heading buttons stay in declared order, to the left of that action, unless a button's own `visible_if` is false. The title uses Flatpack section title spacing `:none`, and the row uses a small gap above the widget grid. The dashboard stack uses Tailwind `gap-12` between the header and each row. The header and the section title use `.fp-on-backdrop` so page text follows a layout photo. The action and the heading buttons are small Flatpack default buttons and stay outside that class, in one group with the same gap. Default button text aliases `--surface-content-color`, which the class retargets, so a filled pill inside it would paint light type on a light fill. The widget grid does not use the class, so cards and other widget text keep their own color.
 
 ## Render order
 
@@ -30,10 +30,11 @@ A row heading is a Flatpack section title, any visible heading buttons, and an o
 3. Apply permitted overrides. Mandatory placements stay when hide is requested.
 4. Skip a row whose `visible_if` is false. Children of that row are not prepared.
 5. Skip a placement that fails `permission`, the widget type `visible_if`, or the placement `visible_if`. `prepare` does not run.
-6. Call `prepare` once for each remaining placement.
-7. Drop empty placements whose policy is `:hide`.
-8. Drop a row that has no placements left and whose empty policy is `:hide`.
-9. Assign effective spans, then render.
+6. The first visible row is eager. Later rows are deferred unless a placement or widget type sets `loading:`.
+7. Call `prepare` for each eager placement. Deferred placements are not prepared.
+8. Drop empty eager placements whose policy is `:hide`. A deferred placement stays, and its frame clears itself if it is empty.
+9. Drop a row that has no placements left and whose empty policy is `:hide`.
+10. Assign effective spans, then render. Deferred placements render a lazy Turbo frame. The frame request prepares that placement only.
 
 One widget error is logged and shown as an alert. The rest of the dashboard still renders. The alert title is `recording_studio_dashboard.widgets.error`.
 
@@ -154,8 +155,10 @@ A custom `Policy` may turn individual flags on. `Policy.resolve` accepts `:fixed
 
 ## Widget contract
 
-`register_widget` accepts `component`, `title`, `description`, `default_span`, `supported_spans`, `options`, `permission`, `visible_if`, `empty`, `empty_message`, and `empty_component`. `title`, `description`, and `empty_message` are translation keys. A type `visible_if` applies to every placement of that widget.
+`register_widget` accepts `component`, `title`, `description`, `default_span`, `supported_spans`, `options`, `permission`, `visible_if`, `empty`, `empty_message`, `empty_component`, and `loading`. `title`, `description`, and `empty_message` are translation keys. A type `visible_if` applies to every placement of that widget. `loading` is `:eager` or `:lazy`. Omit it and the first visible row is eager and every later row is lazy. A placement `loading:` replaces the type.
+
+`self.cache_key(context, config)` on the component opts that widget into a fragment cache. The key adds the actor and the root (`context.root_recording` or `context.root`). Without `cache_key`, nothing is cached.
 
 Unknown `config` keys raise `ArgumentError` at registration time. A span outside `supported_spans` raises too.
 
-`Preparation` states are `:content`, `:empty`, `:loading`, and `:error`. `Preparation.content(data, truncated: true)` marks a list that has more items than the widget showed. `truncated` defaults to false. Empty, loading, and error are never truncated. Not permitted and not applicable never become preparations. Those placements are omitted before `prepare`. A row `action` stays only when a remaining widget is truncated. Heading `buttons` stay whether or not a widget is truncated.
+`Preparation` states are `:content`, `:empty`, `:loading`, and `:error`. `Preparation.content(data, truncated: true)` marks a list that has more items than the widget showed. `truncated` defaults to false. Empty, loading, and error are never truncated. Not permitted and not applicable never become preparations. Those placements are omitted before `prepare`. A row `action` stays when a remaining eager widget is truncated, or when a deferred widget is still in the row. Heading `buttons` stay whether or not a widget is truncated.

@@ -5,16 +5,10 @@ require "test_helper"
 class DashboardEngineLayoutTest < ActionDispatch::IntegrationTest
   setup do
     @previous_layout = RecordingStudioDashboard.configuration.layout
-    Rails.application.routes.disable_clear_and_finalize = true
-    Rails.application.routes.draw do
-      mount RecordingStudioDashboard::Engine, at: "/recording_studio_dashboard"
-    end
   end
 
   teardown do
     RecordingStudioDashboard.configuration.layout = @previous_layout
-    Rails.application.routes.disable_clear_and_finalize = false
-    Rails.application.reload_routes!
   end
 
   test "nil layout falls through to the Recording Studio default" do

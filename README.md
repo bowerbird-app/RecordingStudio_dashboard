@@ -50,7 +50,7 @@ end
 
 `RecordingStudioDashboard.component(:home, context: context)` returns the dashboard component. Render it from a host view. The header component receives `context:`. Site logo, account menu, and top navigation stay in the host layout.
 
-A row heading is a Flatpack section title, any visible `buttons:`, and an optional action. `title_size:` is `:lg`, `:md`, or `:sm`. Omitted sizes stay `:lg`. Call `row_title_size` in the dashboard block before the rows that should inherit another size. A layout hash uses `row_title_size` on the layout and `title_size` on a row. An unknown size raises `ArgumentError` when the dashboard is defined. `description` renders as the section title subtitle when the row has a title. A description with no title is left off the heading. Each button and the action are small Flatpack default buttons. Keep that group outside `.fp-on-backdrop` so the filled pills keep dark type. The dashboard stack uses `gap-12` between rows. The gap from a row title to its widgets stays small. Registering an `action:` is not enough. The composer keeps that button only when a widget in the row returns `truncated: true` from `prepare`. Heading buttons render in declared order, then the action. They stay on the heading when the list is not truncated. A button `visible_if` uses the same symbol or callable as a row. False hides that button only.
+A row heading is a Flatpack section title, any visible `buttons:`, and an optional action. `title_size:` is `:lg`, `:md`, or `:sm`. Omitted sizes stay `:lg`. Call `row_title_size` in the dashboard block before the rows that should inherit another size. A layout hash uses `row_title_size` on the layout and `title_size` on a row. An unknown size raises `ArgumentError` when the dashboard is defined. `description` renders as the section title subtitle when the row has a title. A description with no title is left off the heading. Each button and the action are small Flatpack default buttons. Keep that group outside `.fp-on-backdrop` so the filled pills keep dark type. The dashboard stack uses `gap-12` between rows. The gap from a row title to its widgets stays small. Registering an `action:` is not enough. The composer keeps that button when an eager widget returns `truncated: true` from `prepare`, or when the row still has a deferred widget. Heading buttons render in declared order, then the action. They stay on the heading when the list is not truncated. A button `visible_if` uses the same symbol or callable as a row. False hides that button only.
 
 ```ruby
 RecordingStudioDashboard.register(:home) do
@@ -141,7 +141,23 @@ def self.prepare(context, config)
 end
 ```
 
-`prepare` runs once. The component then receives `context:`, `config:`, and `preparation:`. A missing `prepare` renders `Preparation.content(config)`. A raised error becomes `Preparation.error` for that placement and is written to the Rails log. Sibling widgets still render.
+`prepare` runs when that widget is rendered. The component then receives `context:`, `config:`, and `preparation:`. A missing `prepare` renders `Preparation.content(config)`. A raised error becomes `Preparation.error` for that placement and is written to the Rails log. Sibling widgets still render.
+
+The first visible row renders immediately. Later rows wait in a lazy Turbo frame (`loading="lazy"`) whose `src` is the engine route `GET /recording_studio_dashboard/dashboards/:dashboard_id/widgets/:id`. That request prepares and renders only the one widget. The host page must load Turbo (`import "@hotwired/turbo-rails"`). Mount the engine (the install generator does this) and set `config.context_builder` so the frame can rebuild the same context the page used. A signed-out request gets 401. A widget the context cannot see gets 403, and `prepare` does not run.
+
+Opt a widget into the first paint with `loading: :eager`, on the placement or the widget type. Opt a first-row widget out with `loading: :lazy`. A deferred widget keeps a row action on the first response, because the list length is not known yet. Use `loading: :eager` when that action should appear only after `prepare` reports `truncated: true`. A deferred widget with empty policy `:hide` keeps its column until the frame loads; the frame then renders empty.
+
+```ruby
+widget :recent_press_kits, span: 12, loading: :eager
+```
+
+A widget can cache its rendered output. Implement `self.cache_key(context, config)` and return a version string. The fragment key is that version, the placement id, the actor, and the root when the context responds to `root_recording` or `root`. No `cache_key`, or a nil return, means the widget is not cached. Pass `actor:` into `component` / `present` so two people never share a fragment. Put anything else that changes the output, including which workspace is open when the context does not expose a root, in `cache_key`.
+
+```ruby
+def self.cache_key(context, config)
+  "kits-#{context.workspace_id}-#{config[:limit]}"
+end
+```
 
 `nil` stays empty. A metric that measured zero returns `Preparation.content(0)`.
 

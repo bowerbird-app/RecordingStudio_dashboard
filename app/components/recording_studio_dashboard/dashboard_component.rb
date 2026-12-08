@@ -4,10 +4,16 @@ require "flat_pack"
 
 module RecordingStudioDashboard
   class DashboardComponent < ViewComponent::Base
-    def initialize(definition:, context:, overrides: Overrides.none)
+    def initialize(definition:, context:, overrides: Overrides.none, actor: nil)
       super()
+      @definition = definition
       @context = context
-      @layout = Composer.call(definition: definition, context: context, overrides: overrides)
+      @overrides = overrides
+      @actor = actor
+    end
+
+    def before_render
+      @layout = Composer.call(definition: @definition, context: @context, overrides: @overrides)
     end
 
     def call
@@ -27,7 +33,9 @@ module RecordingStudioDashboard
     end
 
     def rows
-      @layout.rows.map { |row| render(RowComponent.new(row: row, context: @context)) }
+      @layout.rows.map do |row|
+        render(RowComponent.new(row: row, context: @context, actor: @actor, dashboard_id: @layout.id))
+      end
     end
   end
 end

@@ -92,6 +92,23 @@ RecordingStudioDashboard.register(:empty) do
   end
 end
 
+RecordingStudioDashboard.configure do |config|
+  config.context_builder = lambda do |definition:, actor:, **|
+    Demo::DashboardContext.for(definition.id, actor)
+  end
+
+  config.definition_finder = lambda do |id|
+    board = StudioBoard.find_by(id: id.to_s)
+    return if board.nil?
+
+    RecordingStudioDashboard.definition_from_layout(
+      board.id,
+      board.layout,
+      header: Demo::GreetingComponent
+    )
+  end
+end
+
 RecordingStudioDashboard.register(:personalised, policy: :personalised) do
   header component: Demo::GreetingComponent
 

@@ -3,13 +3,13 @@
 module RecordingStudioDashboard
   WidgetType = Data.define(
     :id, :component, :title, :description, :default_span, :supported_spans, :options, :permission,
-    :empty_state, :visible_if
+    :empty_state, :visible_if, :loading
   ) do
     def self.build(id, component:, **attrs)
-      new(**attributes(id, component, attrs))
+      new(**attributes(id, component, attrs, checked_loading(attrs[:loading])))
     end
 
-    def self.attributes(id, component, attrs)
+    def self.attributes(id, component, attrs, loading)
       {
         id: id.to_sym, component: required_component(id, component),
         title: Translation.key!(attrs[:title], "title"),
@@ -18,7 +18,7 @@ module RecordingStudioDashboard
         supported_spans: attrs.fetch(:supported_spans, 1..12),
         options: Array(attrs.fetch(:options, [])).map(&:to_sym),
         permission: attrs[:permission], visible_if: attrs[:visible_if],
-        empty_state: empty_from(attrs)
+        empty_state: empty_from(attrs), loading: loading
       }
     end
 
@@ -34,11 +34,20 @@ module RecordingStudioDashboard
       supported_spans.respond_to?(:cover?) ? supported_spans.cover?(span) : supported_spans.include?(span)
     end
 
+    def self.checked_loading(value)
+      return if value.nil?
+
+      symbol = value.to_sym
+      raise ArgumentError, "unknown loading #{value.inspect}" unless %i[eager lazy].include?(symbol)
+
+      symbol
+    end
+
     def self.required_component(id, component)
       raise ArgumentError, "widget #{id} needs a component" if component.nil?
 
       component
     end
-    private_class_method :attributes, :empty_from, :required_component
+    private_class_method :attributes, :empty_from, :checked_loading, :required_component
   end
 end

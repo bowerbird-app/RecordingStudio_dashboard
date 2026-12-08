@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.9.0] - 2026-12-08
+
+### Changed
+
+- `DashboardComponent` no longer composes or prepares widgets in `initialize`. Composition runs in `before_render`.
+- The first visible row is eager. Later rows render a lazy Turbo frame and are prepared only when that frame is requested. Set `loading: :eager` on a placement or widget type to keep a later widget on the first paint. Set `loading: :lazy` to defer a first-row widget.
+- The engine route `GET /recording_studio_dashboard/dashboards/:dashboard_id/widgets/:id` prepares and renders that placement. It returns 401 without an actor, 403 when `permission` or `visible_if` fails, and 404 when the placement is missing. `prepare` does not run for those responses. The host page must load Turbo so the frame requests that route.
+- A component may implement `self.cache_key(context, config)`. The fragment key is that version plus the placement, the actor, and the root (`root_recording` or `root` on the context). No method, or a nil return, means no cache. A cache hit does not call `prepare` again.
+- A deferred widget keeps a registered row action on the first response. Use `loading: :eager` when the action should wait for `truncated: true`. A deferred `:hide` empty widget keeps its column until the frame returns empty.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.9.0`. Mount the engine if it is not mounted yet. The install generator already adds `mount RecordingStudioDashboard::Engine`.
+- Set `config.context_builder` to the same context the page passes to `component` / `present`. Pass `actor:` as you already do for preferences, so cached fragments stay per person.
+- Hosts that need a below-the-fold widget in the first response set `loading: :eager`. Hosts that need the first row deferred set `loading: :lazy`.
+- Add `self.cache_key(context, config)` only on widgets whose output should be fragment cached. Include the workspace in that version when the context does not expose `root_recording` or `root`.
+- No migration and no install-generator rerun.
+- Development and dummy Gemfiles pin `rack` to `~> 3.2, >= 3.2.9` and `websocket-driver` to `~> 0.9, >= 0.9.2` so `bundler-audit` stays clear. Hosts that vendor these lockfiles pick up the same floors.
+
 ## [0.8.0] - 2026-12-01
 
 ### Changed

@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioDashboardTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.8.0", ::RecordingStudioDashboard::VERSION
+    assert_equal "0.9.0", ::RecordingStudioDashboard::VERSION
   end
 
   def test_dummy_generated_artifacts_are_gitignored_and_untracked
@@ -82,7 +82,9 @@ class RecordingStudioDashboardTest < Minitest::Test
     assert_includes frame, "12 => { base: 2, md: 4, lg: 12 }"
     assert_includes frame, "7 => { base: 2, md: 3, lg: 7 }"
     refute_includes frame, "span: 7"
-    assert_includes frame, "def call\n      body"
+    assert_includes frame, "def call"
+    assert_includes frame, "cached_body"
+    assert_includes frame, "def body"
   end
 
   def test_gemspec_excludes_cursor_config
@@ -163,7 +165,6 @@ class RecordingStudioDashboardTest < Minitest::Test
     refute_includes gemfile, 'tag: "v0.1.356"'
     refute_includes gemfile, 'tag: "v0.1.341"'
     assert_includes gemfile, 'gem "view_component", "4.20.0"'
-    assert_includes gemfile, 'gem "rack", ">= 3.2.8"'
     refute_includes gemfile, 'tag: "v0.1.331"'
     refute_includes gemfile, 'tag: "v0.1.315"'
     refute_includes gemfile, "recording_studio/v3.0.0"

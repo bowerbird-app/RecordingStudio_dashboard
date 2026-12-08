@@ -53,12 +53,18 @@ class ComposerTest < Minitest::Test
     row = layout.rows.first
     assert_equal %i[downloads setup], row.widgets.map(&:id)
     assert_equal [6, 6], row.widgets.map(&:span)
-    assert_equal %w[downloads steps recent], @context.loaded
+    assert_equal %w[downloads steps], @context.loaded
+    assert_nil layout.rows[1].widgets.first.preparation
+    assert_equal :lazy, layout.rows[1].widgets.first.loading
   end
 
   def test_a_collection_is_one_placement
-    definition = register_home
-    widget = compose(definition).rows[1].widgets.first
+    definition = RecordingStudioDashboard.register(:collection) do
+      row :stats, title: "tests.stats" do
+        widget :metric, id: :recent, span: 12, config: { name: "recent", value: [1, 2, 3] }
+      end
+    end
+    widget = compose(definition).rows.first.widgets.first
 
     assert_equal :recent, widget.id
     assert_equal :metric, widget.widget
@@ -575,6 +581,85 @@ class ComposerTest < Minitest::Test
     assert_equal :sm, row.title_size
     assert_equal "tests.kept_description", row.description
     assert_equal [:downloads], row.widgets.map(&:id)
+  end
+
+  def test_a_later_row_stays_unprepared_until_a_widget_opts_into_eager
+    definition = RecordingStudioDashboard.register(:deferred) do
+      row :studio do
+        widget :metric, id: :downloads, config: { name: "downloads", value: 4 }
+      end
+      row :stats do
+        widget :metric, id: :later, config: { name: "later", value: 2 }
+        widget :metric, id: :kept, loading: :eager, config: { name: "kept", value: 3 }
+      end
+    end
+    rows = compose(definition).rows
+
+    assert_equal %w[downloads kept], @context.loaded
+    assert_nil rows[1].widgets.first.preparation
+    assert_equal :eager, rows[1].widgets.last.loading
+    assert_equal 3, rows[1].widgets.last.preparation.data
+  end
+
+  def test_loading_lazy_skips_prepare_on_the_first_row
+    definition = RecordingStudioDashboard.register(:held) do
+      row :studio do
+        widget :metric, id: :downloads, loading: :lazy, config: { name: "downloads", value: 4 }
+      end
+    end
+    widget = compose(definition).rows.first.widgets.first
+
+    assert_empty @context.loaded
+    assert_equal :lazy, widget.loading
+    assert_nil widget.preparation
+  end
+
+  def test_unknown_loading_raises_when_the_widget_is_placed
+    error = assert_raises(ArgumentError) do
+      RecordingStudioDashboard.register(:bad_loading) do
+        row :studio do
+          widget :metric, loading: :soon, config: { name: "downloads", value: 4 }
+        end
+      end
+    end
+
+    assert_match(/unknown loading :soon/, error.message)
+  end
+
+  def test_a_deferred_widget_keeps_the_row_action_without_prepare
+    definition = RecordingStudioDashboard.register(:below) do
+      row :studio do
+        widget :metric, id: :downloads, config: { name: "downloads", value: 4 }
+      end
+      row :activity, title: "tests.activity", action: { label: "tests.view_all", url: "/all" } do
+        widget :metric, id: :recent, config: { name: "recent", value: [1] }
+      end
+    end
+    row = compose(definition).rows.last
+
+    assert_equal "tests.view_all", row.action.label
+    refute_includes @context.loaded, "recent"
+  end
+
+  def test_admit_returns_one_visible_widget_without_preparing_it
+    definition = register_home
+    admitted = RecordingStudioDashboard::Composer.admit(
+      definition: definition, context: @context, placement_id: :recent
+    )
+
+    assert_equal :recent, admitted.id
+    assert_nil admitted.preparation
+    assert_empty @context.loaded
+  end
+
+  def test_admit_refuses_a_widget_the_context_cannot_see
+    @context = Context.new(allow_metrics: false)
+    admitted = RecordingStudioDashboard::Composer.admit(
+      definition: register_home, context: @context, placement_id: :recent
+    )
+
+    assert_equal :forbidden, admitted
+    assert_empty @context.loaded
   end
 
   def test_overrides_store_only_the_delta

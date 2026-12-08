@@ -165,7 +165,8 @@ class CopyTest < ViewComponent::TestCase
       component: QuietWidget,
       config: {},
       preparation: RecordingStudioDashboard::Preparation.content({}),
-      empty_state: RecordingStudioDashboard::EmptyState.hide
+      empty_state: RecordingStudioDashboard::EmptyState.hide,
+      loading: :eager
     )
   end
 
@@ -196,7 +197,8 @@ class CopyTest < ViewComponent::TestCase
       component: QuietWidget,
       config: {},
       preparation: RecordingStudioDashboard::Preparation.empty(message: message),
-      empty_state: RecordingStudioDashboard::EmptyState.coerce(:message)
+      empty_state: RecordingStudioDashboard::EmptyState.coerce(:message),
+      loading: :eager
     )
   end
 
@@ -208,7 +210,8 @@ class CopyTest < ViewComponent::TestCase
       component: QuietWidget,
       config: {},
       preparation: RecordingStudioDashboard::Preparation.error(RuntimeError.new("nope")),
-      empty_state: RecordingStudioDashboard::EmptyState.hide
+      empty_state: RecordingStudioDashboard::EmptyState.hide,
+      loading: :eager
     )
     frame(widget)
   end

@@ -19,6 +19,10 @@ module RecordingStudioDashboard
       @widgets[widget.id] = widget
     end
 
+    def dashboard?(id)
+      @dashboards.key?(id.to_sym)
+    end
+
     def dashboard(id)
       @dashboards.fetch(id.to_sym) { raise KeyError, "unknown dashboard #{id}" }
     end
