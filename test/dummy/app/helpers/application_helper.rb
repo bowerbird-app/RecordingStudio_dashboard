@@ -1,4 +1,8 @@
 module ApplicationHelper
+  def host_dashboard_frame
+    current_user&.email.to_s
+  end
+
   def dummy_page_nav(title:, back_url: nil, back_label: "Home")
     # The default layout paints content_for(:title) as a second page heading.
     # These screens already render their heading, so title is intentionally unused here.

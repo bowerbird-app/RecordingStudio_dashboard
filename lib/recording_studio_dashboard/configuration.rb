@@ -2,7 +2,7 @@
 
 module RecordingStudioDashboard
   class Configuration
-    attr_reader :hooks, :layout
+    attr_reader :hooks, :layout, :parent_controller
     attr_accessor :context_builder, :definition_finder, :actor
 
     def initialize
@@ -11,6 +11,7 @@ module RecordingStudioDashboard
       @context_builder = nil
       @definition_finder = nil
       @actor = nil
+      @parent_controller = "::ApplicationController"
     end
 
     def resolve_actor(controller)
@@ -31,6 +32,26 @@ module RecordingStudioDashboard
 
     def layout=(value)
       @layout = RecordingStudio::Layout.accept(value)
+    end
+
+    # A String class name, read when the engine controllers load.
+    # "::ApplicationController" is the host controller. Set this in an
+    # initializer, before those controllers load, the way Devise does.
+    def parent_controller=(name)
+      unless name.is_a?(String) && name.present?
+        raise ArgumentError, "parent_controller must be the host controller's class name"
+      end
+
+      @parent_controller = name
+    end
+
+    def parent_class
+      controller = parent_controller.constantize
+      return controller if controller.is_a?(Class) && controller <= ActionController::Metal
+
+      raise ArgumentError, "#{parent_controller} must be an Action Controller class"
+    rescue NameError
+      raise ArgumentError, "Could not find parent controller #{parent_controller}"
     end
 
     def to_h

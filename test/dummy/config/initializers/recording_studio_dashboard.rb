@@ -92,6 +92,8 @@ RecordingStudioDashboard.register(:empty) do
   end
 end
 
+# Engine controllers inherit this app's ApplicationController.
+# parent_controller stays at its default, "::ApplicationController".
 RecordingStudioDashboard.configure do |config|
   config.context_builder = lambda do |definition:, actor:, **|
     Demo::DashboardContext.for(definition.id, actor)

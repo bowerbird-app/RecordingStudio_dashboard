@@ -36,6 +36,14 @@ A row heading is a Flatpack section title, any visible heading buttons, and an o
 9. Drop a row that has no placements left and whose empty policy is `:hide`.
 10. Assign effective spans, then render. Deferred placements render a lazy Turbo frame. The frame request prepares that placement only.
 
+## Lazy frame request
+
+`GET /recording_studio_dashboard/dashboards/:dashboard_id/widgets/:id` renders one placement. `RecordingStudioDashboard::ApplicationController` inherits `config.parent_controller`. The default is `"::ApplicationController"`. Host before_actions and helpers run on that request, and `context_builder` is called with the controller afterwards.
+
+`WidgetsController` sets `layout false`, so the response stays the turbo frame.
+
+No resolved actor returns 401 before the parent before_actions. A permission or `visible_if` failure returns 403. A missing placement returns 404. `prepare` does not run for those responses. The actor used for the context is the one `config.actor` returns, or the Warden user, or `RecordingStudio.configuration.actor`. The frame assigns `Current.actor` only when the host left it blank.
+
 One widget error is logged and shown as an alert. The rest of the dashboard still renders. The alert title is `recording_studio_dashboard.widgets.error`.
 
 ## Copy

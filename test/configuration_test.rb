@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "action_controller"
 
 class ConfigurationTest < Minitest::Test
   def setup
@@ -74,5 +75,48 @@ class ConfigurationTest < Minitest::Test
     RecordingStudioDashboard.configure
 
     assert_kind_of RecordingStudioDashboard::Configuration, RecordingStudioDashboard.configuration
+  end
+
+  def test_parent_controller_defaults_to_the_host_application_controller
+    assert_equal "::ApplicationController", @configuration.parent_controller
+  end
+
+  def test_parent_controller_must_be_a_class_name
+    error = assert_raises(ArgumentError) { @configuration.parent_controller = ActionController::Base }
+    assert_match(/class name/, error.message)
+
+    error = assert_raises(ArgumentError) { @configuration.parent_controller = " " }
+    assert_match(/class name/, error.message)
+  end
+
+  def test_parent_class_constantizes_the_configured_controller
+    parent = Class.new(ActionController::Base)
+    Object.const_set(:DashboardParentProbe, parent)
+    @configuration.parent_controller = "::DashboardParentProbe"
+
+    assert_equal parent, @configuration.parent_class
+  ensure
+    Object.send(:remove_const, :DashboardParentProbe) if Object.const_defined?(:DashboardParentProbe, false)
+  end
+
+  def test_parent_class_rejects_a_missing_or_non_controller_name
+    @configuration.parent_controller = "::DashboardParentMissing"
+
+    error = assert_raises(ArgumentError) { @configuration.parent_class }
+    assert_match(/Could not find/, error.message)
+
+    Object.const_set(:DashboardParentProbe, Class.new)
+    @configuration.parent_controller = "::DashboardParentProbe"
+
+    error = assert_raises(ArgumentError) { @configuration.parent_class }
+    assert_match(/Action Controller/, error.message)
+  ensure
+    Object.send(:remove_const, :DashboardParentProbe) if Object.const_defined?(:DashboardParentProbe, false)
+  end
+
+  def test_merge_assigns_parent_controller
+    @configuration.merge!(parent_controller: "::ApplicationController")
+
+    assert_equal "::ApplicationController", @configuration.parent_controller
   end
 end

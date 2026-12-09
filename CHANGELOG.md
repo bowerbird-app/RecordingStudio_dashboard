@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.10.0] - 2026-12-09
+
+### Changed
+
+- Engine controllers inherit `config.parent_controller`. The default is `"::ApplicationController"`, the host controller. Set a String class name in an initializer, before the engine controllers load, the same way Devise's `parent_controller` works.
+- Lazy widget frames run that parent's before_actions and helpers. `config.context_builder` is still required. It receives the controller after those before_actions.
+- A frame with no resolved actor returns 401 before the parent before_actions, so a sign-in redirect does not replace the fragment. Permission and `visible_if` failures stay 403. A missing placement stays 404. `prepare` does not run for those responses.
+- `WidgetsController` keeps `layout false`. The fragment stays unwrapped when the parent or `config.layout` names a layout.
+- The frame sets `Current.actor` only when the host has not already set it.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.10.0`. No migration and no install-generator rerun.
+- Hosts on `::ApplicationController` leave `parent_controller` unset.
+- A host whose controller has another name adds `config.parent_controller = "::ThatController"` to `config/initializers/recording_studio_dashboard.rb`.
+- Keep `config.context_builder`. It can read host state the parent before_actions already set, including the current root when the host includes Root Switchable. Remove a root lookup inside `context_builder` that only existed because the frame skipped that before_action. Remove `RecordingStudioDashboard::ApplicationController.helper SomeEngine.helpers` when that module is already included by the parent controller.
+- The mounted engine root uses the same parent filters. A parent that requires a signed-in user applies that requirement to `GET /recording_studio_dashboard`. Widget frames still answer 401 when no actor is resolved.
+
 ## [0.9.0] - 2026-12-08
 
 ### Changed
