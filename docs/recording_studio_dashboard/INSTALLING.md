@@ -1,6 +1,6 @@
 > **Architecture Documentation**
 > *   **Canonical Source:** [bowerbird-app/recording_studio_dashboard](https://github.com/bowerbird-app/RecordingStudio_dashboard/tree/main/docs/recording_studio_dashboard)
-> *   **Last Updated:** December 8, 2026
+> *   **Last Updated:** December 9, 2026
 >
 > *Maintainers: Please update the date above when modifying this file.*
 
@@ -50,7 +50,7 @@ rails generate recording_studio_dashboard:install
 ```
 
 This will:
-1. **Mount the engine** at `/recording_studio_dashboard` in your `config/routes.rb`. Lazy widget frames request this mount. Set `config.context_builder` in the initializer so those frames use the same context as the page.
+1. **Mount the engine** at `/recording_studio_dashboard` in your `config/routes.rb`. Lazy widget frames request this mount. Engine controllers inherit the host `ApplicationController`. Set `config.context_builder` in the initializer so those frames use the same context as the page. Set `config.parent_controller` only when that parent is a different controller.
 2. **Create a configuration initializer** at `config/initializers/recording_studio_dashboard.rb`
 3. **Optionally create `config/recording_studio_dashboard.yml`** for environment-specific settings
 4. **Configure Tailwind** to include engine and FlatPack sources (if Tailwind is detected)

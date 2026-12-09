@@ -6,11 +6,19 @@
 
 `to_h` returns the count of callbacks registered on each hook.
 
-Lazy widget frames need three settings.
+Lazy widget frames need a context, and they run inside the host controller.
 
-`context_builder` is a callable of `definition:`, `controller:`, and `actor:`. It returns the context the frame uses for `permission` and `visible_if`. The page and the frame must agree, or a person can request a widget the page hid.
+`parent_controller` is the String class name engine controllers inherit. The default is `"::ApplicationController"`, the host controller. Set it in an initializer, before the engine controllers load, the same way Devise's `parent_controller` works. A host whose controller has another name sets `config.parent_controller = "::ThatController"`. The class must be an Action Controller. Passing a class, or setting the name after the engine controllers have loaded, does not change the inheritance until the next boot.
 
-`actor` is an optional callable of the controller. When it is unset, the frame uses the Warden user, then `RecordingStudio.configuration.actor`. No actor means 401.
+Host before_actions and helpers then run on `GET /recording_studio_dashboard/dashboards/:dashboard_id/widgets/:id`. `context_builder` receives that controller after those before_actions. The frame sets `Current.actor` only when the host has not set it.
+
+`WidgetsController` keeps `layout false`. A layout on the parent, or `config.layout`, does not wrap the fragment.
+
+When no actor is resolved, the frame returns 401 before the parent before_actions run. A parent that redirects anonymous visitors to sign-in does not replace the fragment. Once an actor is resolved, the parent filters still run and can halt the request. Permission and `visible_if` failures return 403. A missing placement returns 404. `prepare` does not run for those responses.
+
+`context_builder` is a callable of `definition:`, `controller:`, and `actor:`. It returns the context the frame uses for `permission` and `visible_if`. The page and the frame must agree, or a person can request a widget the page hid. Read host state the parent before_actions already set, such as the current root when the host includes Root Switchable. This gem does not resolve a root itself.
+
+`actor` is an optional callable of the controller. When it is unset, the frame uses the Warden user, then `RecordingStudio.configuration.actor`. The callable has to see the actor from the request. The 401 check runs before host before_actions. No actor means 401.
 
 `definition_finder` is an optional callable of an id. Registered dashboards are found first. The finder loads a user-created definition, such as a saved board, when the id is not registered. Return nil when the id is unknown. The frame then responds 404.
 

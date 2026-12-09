@@ -4,6 +4,11 @@ module RecordingStudioDashboard
   class WidgetsController < ApplicationController
     layout false
 
+    # No actor is 401 before host filters. A parent sign-in redirect must not
+    # replace the fragment. Filters run once an actor is resolved, and
+    # context_builder then sees that controller.
+    prepend_before_action :require_actor
+
     def show
       actor = RecordingStudioDashboard.configuration.resolve_actor(self)
       return head :unauthorized if actor.nil?
@@ -12,6 +17,10 @@ module RecordingStudioDashboard
     end
 
     private
+
+    def require_actor
+      head :unauthorized if RecordingStudioDashboard.configuration.resolve_actor(self).nil?
+    end
 
     def render_frame(actor)
       definition = RecordingStudioDashboard.lookup_definition(params[:dashboard_id])
@@ -30,7 +39,10 @@ module RecordingStudioDashboard
     end
 
     def assign_actor(actor)
-      Current.actor = actor if defined?(Current)
+      return unless defined?(Current)
+      return if Current.actor.present?
+
+      Current.actor = actor
     end
 
     def render_admission(result, definition, context, actor)

@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioDashboardTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.9.0", ::RecordingStudioDashboard::VERSION
+    assert_equal "0.10.0", ::RecordingStudioDashboard::VERSION
   end
 
   def test_dummy_generated_artifacts_are_gitignored_and_untracked
@@ -267,6 +267,8 @@ class RecordingStudioDashboardTest < Minitest::Test
     )
 
     assert_includes controller_source, "recording_studio_layout { RecordingStudioDashboard.configuration.layout }"
+    assert_includes controller_source, "RecordingStudioDashboard.configuration.parent_class"
+    refute_includes controller_source, "< ActionController::Base"
     refute_includes controller_source, "RecordingStudio::DEFAULT_LAYOUT"
     refute_includes controller_source, 'layout "application"'
     refute_includes controller_source, "UsesDefaultLayout"

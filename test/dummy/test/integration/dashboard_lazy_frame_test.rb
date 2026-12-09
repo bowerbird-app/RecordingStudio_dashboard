@@ -110,6 +110,115 @@ class DashboardLazyFrameTest < ActionDispatch::IntegrationTest
     RecordingStudioDashboard.configuration.context_builder = previous
   end
 
+  test "the frame stays a fragment when a layout is configured" do
+    previous = RecordingStudioDashboard.configuration.layout
+    RecordingStudioDashboard.configuration.layout = RecordingStudio::DEFAULT_LAYOUT
+
+    get recording_studio_dashboard.widget_path("home", "recent_items")
+
+    assert_response :success
+    refute_includes response.body, "<html"
+    refute_includes response.body, "data-recording-studio-default-layout"
+    assert_select "turbo-frame#recording_studio_dashboard_home_recent_items"
+  ensure
+    RecordingStudioDashboard.configuration.layout = previous
+  end
+
+  test "host before_actions and helpers run before the frame context is built" do
+    previous = RecordingStudioDashboard.configuration.context_builder
+    install_host_probe
+    seen = nil
+    sentinel = User.find_or_create_by!(email: "dashboard-frame-sentinel@example.com") do |user|
+      user.password = "Password"
+      user.password_confirmation = "Password"
+    end
+    Thread.current[:dashboard_host_sentinel] = sentinel
+    RecordingStudioDashboard.configuration.context_builder = lambda do |controller:, actor:, **|
+      seen = {
+        actor: actor,
+        current_actor: Current.actor,
+        root_actor: RecordingStudio::RootSwitchable::Current.actor,
+        helper: controller.helpers.host_dashboard_frame,
+        host_setup: Thread.current[:dashboard_host_setup]
+      }
+      Demo::DashboardContext.for(:home, actor)
+    end
+
+    get recording_studio_dashboard.widget_path("home", "recent_items")
+
+    assert_response :success
+    assert_equal @user, seen[:actor]
+    assert_equal sentinel, seen[:current_actor]
+    assert_equal @user, seen[:root_actor]
+    assert_equal @user.id, seen[:host_setup]
+    assert_equal @user.email, seen[:helper]
+    refute_includes response.body, sentinel.email
+  ensure
+    RecordingStudioDashboard.configuration.context_builder = previous
+    remove_host_probe
+    Thread.current[:dashboard_host_sentinel] = nil
+    Thread.current[:dashboard_host_setup] = nil
+  end
+
+  test "a frame sees only the signed-in user's root" do
+    previous = RecordingStudioDashboard.configuration.context_builder
+    owner = User.find_or_create_by!(email: "dashboard-frame-owner@example.com") do |user|
+      user.password = "Password"
+      user.password_confirmation = "Password"
+    end
+    other = User.find_or_create_by!(email: "dashboard-frame-other@example.com") do |user|
+      user.password = "Password"
+      user.password_confirmation = "Password"
+    end
+    owner_root = grant_owner!(owner, Workspace.create!(name: "Frame Owner Workspace #{SecureRandom.hex(4)}"))
+    other_root = grant_owner!(other, Workspace.create!(name: "Frame Other Workspace #{SecureRandom.hex(4)}"))
+    seen = {}
+    RecordingStudioDashboard.configuration.context_builder = lambda do |controller:, actor:, **|
+      seen[actor.email] = controller.current_root_recording&.id
+      Demo::DashboardContext.for(:home, actor)
+    end
+
+    sign_in owner
+    get recording_studio_dashboard.widget_path("home", "recent_items")
+    assert_response :success
+    refute_includes response.body, other.email
+
+    sign_in other
+    get recording_studio_dashboard.widget_path("home", "recent_items")
+    assert_response :success
+    refute_includes response.body, owner.email
+
+    assert_equal owner_root.id, seen[owner.email]
+    assert_equal other_root.id, seen[other.email]
+    refute_equal seen[owner.email], seen[other.email]
+  ensure
+    RecordingStudioDashboard.configuration.context_builder = previous
+    sign_in @user
+  end
+
+  test "a signed-out frame stays 401 before host setup" do
+    previous = RecordingStudioDashboard.configuration.context_builder
+    install_host_probe
+    called = false
+    RecordingStudioDashboard.configuration.context_builder = lambda do |**|
+      called = true
+      raise "context built without an actor"
+    end
+
+    sign_out @user
+    get recording_studio_dashboard.widget_path("home", "recent_items")
+
+    assert_response :unauthorized
+    assert_empty response.body
+    assert_empty @prepares
+    refute called
+    assert_nil Thread.current[:dashboard_host_setup]
+  ensure
+    RecordingStudioDashboard.configuration.context_builder = previous
+    remove_host_probe
+    Thread.current[:dashboard_host_setup] = nil
+  end
+
   test "a saved board frame prepares only that placement" do
     load Rails.root.join("db/seeds.rb").to_s
     board = StudioBoard.find_by!(name: "My board")
@@ -123,6 +232,33 @@ class DashboardLazyFrameTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def install_host_probe
+    ApplicationController.class_eval do
+      def note_dashboard_host_setup
+        Thread.current[:dashboard_host_setup] = current_user&.id
+        sentinel = Thread.current[:dashboard_host_sentinel]
+        Current.actor = sentinel if sentinel
+      end
+    end
+    ApplicationController.before_action :note_dashboard_host_setup
+    @host_probe = true
+  end
+
+  def remove_host_probe
+    return unless @host_probe
+
+    ApplicationController.skip_before_action :note_dashboard_host_setup
+    @host_probe = false
+  end
+
+  def grant_owner!(user, workspace)
+    recording = RecordingStudio.create_root_recording!(workspace, actor: user)
+    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: recording, actor: user)
+    raise result.error if result.failure?
+
+    recording
+  end
 
   def capture_info(logger, lines)
     wrapper = SimpleDelegator.new(logger)
