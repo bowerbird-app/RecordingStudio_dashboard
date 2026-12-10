@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "test_helper"
-require "open3"
+require "base64"
+require "net/http"
+require "securerandom"
 require "socket"
 
 class LazyHideLayoutTest < ViewComponent::TestCase
@@ -21,6 +23,7 @@ class LazyHideLayoutTest < ViewComponent::TestCase
   test "a removed hide cell lets the next card start at column 1 on a desktop row" do
     payload = layout_at(1280, 900)
 
+    assert_equal 1280, payload.fetch("width"), payload.inspect
     assert_equal "grid", payload.fetch("display"), payload.inspect
     assert_equal false, payload.fetch("quietCell"), payload.inspect
     assert_equal false, payload.fetch("quietRow"), payload.inspect
@@ -33,6 +36,7 @@ class LazyHideLayoutTest < ViewComponent::TestCase
   test "a removed hide cell lets the next card fill the phone row and an empty row leaves" do
     payload = layout_at(390, 844)
 
+    assert_equal 390, payload.fetch("width"), payload.inspect
     assert_equal "grid", payload.fetch("display"), payload.inspect
     assert_equal false, payload.fetch("quietCell"), payload.inspect
     assert_equal false, payload.fetch("quietRow"), payload.inspect
@@ -44,34 +48,75 @@ class LazyHideLayoutTest < ViewComponent::TestCase
   private
 
   def layout_at(width, height)
-    html = dump_dom(width, height)
-    match = html.match(%r{<pre id="layout">([^<]*)</pre>})
-    flunk("layout result missing\n#{html}") unless match
-
-    JSON.parse(CGI.unescapeHTML(match[1]))
-  end
-
-  def dump_dom(width, height)
-    2.times do
-      output = chrome_dom(width, height)
-      return output if output.include?('"quietCell"')
-    end
-    chrome_dom(width, height)
-  end
-
-  def chrome_dom(width, height)
     profile = Dir.mktmpdir("chrome-profile")
-    command = [
-      "timeout", "25", chrome_binary, "--headless=new", "--no-sandbox", "--disable-gpu",
-      "--disable-dev-shm-usage", "--user-data-dir=#{profile}", "--window-size=#{width},#{height}",
-      "--virtual-time-budget=10000", "--dump-dom", page_url
-    ]
-    output, status = Open3.capture2(*command)
-    flunk("chrome exited #{status.exitstatus}") unless status.success?
-
-    output
+    log = File.join(profile, "chrome.log")
+    port = free_port
+    pid = spawn(
+      ENV.to_h.merge("DBUS_SESSION_BUS_ADDRESS" => "/dev/null"),
+      chrome_binary, "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
+      "--no-first-run", "--disable-extensions", "--disable-background-networking", "--hide-scrollbars",
+      "--window-size=#{width},#{height}", "--remote-allow-origins=*",
+      "--user-data-dir=#{profile}", "--remote-debugging-port=#{port}", "about:blank",
+      pgroup: true, out: log, err: log
+    )
+    page = debugger_page(port)
+    browser = ChromeDevtools.new(debugger_version(port).fetch("webSocketDebuggerUrl"))
+    window = browser.command("Browser.getWindowForTarget", targetId: page.fetch("id"))
+    browser.command("Browser.setWindowBounds", windowId: window.fetch("windowId"),
+                    bounds: { "width" => width, "height" => height, "windowState" => "normal" })
+    socket = ChromeDevtools.new(page.fetch("webSocketDebuggerUrl"))
+    socket.command("Page.navigate", url: page_url)
+    text = wait_for_layout(socket)
+    JSON.parse(text)
+  rescue StandardError => error
+    detail = File.file?(log) ? File.read(log).lines.last(20).join : ""
+    flunk("#{error.message}\n#{detail}")
   ensure
+    browser&.close
+    socket&.close
+    stop_chrome(pid)
     FileUtils.remove_entry(profile) if profile && File.directory?(profile)
+  end
+
+  def stop_chrome(pid)
+    return unless pid
+
+    Process.kill("TERM", -pid)
+    Process.wait(pid)
+  rescue Errno::ESRCH, Errno::ECHILD
+    nil
+  end
+
+  def debugger_version(port)
+    JSON.parse(Net::HTTP.get(URI("http://127.0.0.1:#{port}/json/version")))
+  end
+
+  def debugger_page(port)
+    Timeout.timeout(10) do
+      loop do
+        pages = JSON.parse(Net::HTTP.get(URI("http://127.0.0.1:#{port}/json/list")))
+        page = pages.find { |entry| entry["type"] == "page" }
+        return page if page
+      rescue Errno::ECONNREFUSED, Errno::ECONNRESET, EOFError
+        sleep 0.05
+      end
+    end
+  end
+
+  def wait_for_layout(socket)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 8
+    loop do
+      result = socket.command(
+        "Runtime.evaluate",
+        expression: "document.getElementById('layout').textContent",
+        returnByValue: true
+      )
+      text = result.dig("result", "value").to_s
+      return text if text.start_with?("{")
+      raise "layout stayed at #{text.inspect}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep 0.05
+    end
   end
 
   def page_url
@@ -134,17 +179,18 @@ class LazyHideLayoutTest < ViewComponent::TestCase
               messages: !!document.querySelector("[data-dashboard-row=messages]"),
               left: !!(keptBox && gridBox && Math.abs(keptBox.left - gridBox.left) < 2),
               ratio: keptBox && gridBox && gridBox.width ? keptBox.width / gridBox.width : 0,
-              display: grid ? getComputedStyle(grid).display : null
+              display: grid ? getComputedStyle(grid).display : null,
+              width: window.innerWidth
             }
             document.getElementById("layout").textContent = JSON.stringify(payload)
           }
-          // A visible document waits for another animation frame before a stream runs.
-          // Headless virtual time does not paint that frame, so the remove never lands.
+          // Turbo waits for a paint before a stream runs. Headless often never paints.
+          // A hidden document runs that same stream on the next timer.
           Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" })
           document.querySelectorAll("turbo-frame").forEach((frame) => {
             if (frames[frame.id] != null) frame.innerHTML = frames[frame.id]
           })
-          setTimeout(publish, 50)
+          setTimeout(() => setTimeout(publish, 0), 0)
         </script>
       </head>
       <body>
@@ -269,5 +315,86 @@ class LazyHideLayoutTest < ViewComponent::TestCase
 
   def controller_path
     RecordingStudioDashboard::Engine.root.join("app/javascript/recording_studio_dashboard/row_controller.js")
+  end
+end
+
+class ChromeDevtools
+  def initialize(url)
+    uri = URI(url)
+    @socket = TCPSocket.new(uri.host, uri.port)
+    key = Base64.strict_encode64(SecureRandom.bytes(16))
+    @socket.write(
+      "GET #{uri.request_uri} HTTP/1.1\r\nHost: #{uri.host}:#{uri.port}\r\n" \
+      "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: #{key}\r\n" \
+      "Sec-WebSocket-Version: 13\r\n\r\n"
+    )
+    header = +""
+    header << @socket.readpartial(1024) until header.include?("\r\n\r\n")
+    raise "Chrome debugger refused the connection" unless header.start_with?("HTTP/1.1 101")
+
+    @id = 0
+  end
+
+  def command(method, params = {})
+    @id += 1
+    message = { id: @id, method: method }
+    message[:params] = params unless params.empty?
+    write_frame(0x1, JSON.generate(message))
+    loop do
+      reply = JSON.parse(read_text)
+      next unless reply["id"] == @id
+
+      raise reply["error"].inspect if reply["error"]
+
+      return reply["result"]
+    end
+  end
+
+  def close
+    @socket.close
+  rescue IOError
+    nil
+  end
+
+  private
+
+  def write_frame(opcode, payload)
+    bytes = payload.b
+    mask = SecureRandom.bytes(4)
+    masked = bytes.bytes.map.with_index { |byte, index| (byte ^ mask.getbyte(index % 4)) }.pack("C*")
+    header = [0x80 | opcode].pack("C")
+    length = bytes.bytesize
+    if length < 126
+      header << [0x80 | length].pack("C")
+    elsif length < 65_536
+      header << [0xFE].pack("C") << [length].pack("n")
+    else
+      header << [0xFF].pack("C") << [length].pack("Q>")
+    end
+    @socket.write(header + mask + masked)
+  end
+
+  def read_text
+    loop do
+      opcode, data = read_frame
+      return data if opcode == 1
+      raise "Chrome closed the debugger" if opcode == 8
+
+      write_frame(0xA, data) if opcode == 9
+    end
+  end
+
+  def read_frame
+    first, second = @socket.read(2).unpack("CC")
+    opcode = first & 0x0f
+    length = second & 0x7f
+    length = @socket.read(2).unpack1("n") if length == 126
+    length = @socket.read(8).unpack1("Q>") if length == 127
+    mask = @socket.read(4) if second.anybits?(0x80)
+    data = length.zero? ? +"" : @socket.read(length)
+    if mask
+      data = data.bytes.map.with_index { |byte, index| (byte ^ mask.getbyte(index % 4)) }.pack("C*")
+    end
+    [opcode, data]
   end
 end
