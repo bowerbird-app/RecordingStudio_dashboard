@@ -93,6 +93,13 @@ jobs:
           done
           exit 1
 
+      - name: Install Chrome for layout tests
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
       - name: Build dummy app Tailwind assets
         run: bundle exec rails tailwindcss:build
         working-directory: test/dummy
@@ -101,3 +108,4 @@ jobs:
         run: bundle exec rake test:all
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/recording_studio_dashboard_test
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}

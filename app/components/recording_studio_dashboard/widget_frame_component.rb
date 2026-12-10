@@ -7,7 +7,7 @@ module RecordingStudioDashboard
     def cached_body
       key = WidgetFragment.key(widget: @widget, context: @context, actor: @actor)
       cached = WidgetFragment.read(fragment_controller, key)
-      return cached.html_safe if cached
+      return cached.html_safe if cache_hit?(cached)
 
       markup = body
       store_fragment(key, markup)
@@ -16,8 +16,36 @@ module RecordingStudioDashboard
 
     def store_fragment(key, markup)
       return if @widget.preparation&.state == :error
+      return if removes_hidden_cell?
 
       WidgetFragment.write(fragment_controller, key, markup.to_s)
+    end
+
+    def cache_hit?(cached)
+      return false if cached.nil?
+      return false if cached.blank? && hides_empty_inline?
+
+      true
+    end
+
+    def hides_empty_inline?
+      @inline && @widget.empty_state.policy == :hide
+    end
+
+    def removes_hidden_cell?
+      hides_empty_inline? && @widget.preparation&.state == :empty
+    end
+
+    def hidden_empty
+      return unless @inline
+
+      raise ArgumentError, "lazy widget #{@widget.id} needs the dashboard id to leave its column" if @dashboard_id.nil?
+
+      tag.turbo_stream(action: "remove", target: cell_dom_id)
+    end
+
+    def cell_dom_id
+      self.class.cell_dom_id(@dashboard_id, @widget.id)
     end
 
     def fragment_controller
@@ -73,6 +101,10 @@ module RecordingStudioDashboard
 
     def self.dom_id(dashboard_id, placement_id)
       "recording_studio_dashboard_#{dashboard_id}_#{placement_id}"
+    end
+
+    def self.cell_dom_id(dashboard_id, placement_id)
+      "recording_studio_dashboard_cell_#{dashboard_id}_#{placement_id}"
     end
 
     def initialize(widget:, context:, actor: nil, dashboard_id: nil, inline: false)
@@ -135,6 +167,7 @@ module RecordingStudioDashboard
 
     def empty_body
       case @widget.empty_state.policy
+      when :hide then hidden_empty
       when :message then render(FlatPack::EmptyState::Component.new(title: empty_message, size: :sm))
       when :placeholder then render(FlatPack::Skeleton::Component.new(variant: :rectangle))
       when :custom then render(@widget.empty_state.component.new(context: @context, config: @widget.config,

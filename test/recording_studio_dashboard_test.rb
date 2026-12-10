@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioDashboardTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.10.0", ::RecordingStudioDashboard::VERSION
+    assert_equal "0.10.1", ::RecordingStudioDashboard::VERSION
   end
 
   def test_dummy_generated_artifacts_are_gitignored_and_untracked
@@ -70,7 +70,9 @@ class RecordingStudioDashboardTest < Minitest::Test
                                        __dir__))
 
     assert_includes row, "FlatPack::Grid::Component.new(cols: 12, gap: @row.spacing)"
-    assert_includes row, "grid.with_item(span: WidgetFrameComponent.item_span(widget.span), class: \"min-w-0\""
+    assert_includes row, "grid.with_item(**cell_options(widget, frame))"
+    assert_includes row, "WidgetFrameComponent.cell_dom_id(@dashboard_id, widget.id)"
+    assert_includes row, "dashboard_cell: widget.id"
     refute_includes row, "safe_join(@row.widgets.map"
     refute_includes frame, "SPAN_CLASSES"
     refute_includes frame, "col-span-2 md:col-span-3 lg:col-span-7"

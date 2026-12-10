@@ -145,7 +145,7 @@ end
 
 The first visible row renders immediately. Later rows wait in a lazy Turbo frame (`loading="lazy"`) whose `src` is the engine route `GET /recording_studio_dashboard/dashboards/:dashboard_id/widgets/:id`. That request prepares and renders only the one widget. The host page must load Turbo (`import "@hotwired/turbo-rails"`). Mount the engine (the install generator does this). Engine controllers inherit `config.parent_controller` (`"::ApplicationController"` by default), so the frame runs the host's before_actions and helpers. Set `config.context_builder` so the frame can rebuild the same context the page used; it receives the controller after that host setup. A request with no actor gets 401 before those filters, so a sign-in redirect does not replace the fragment. A widget the context cannot see gets 403, and `prepare` does not run. The frame is rendered with `layout false`.
 
-Opt a widget into the first paint with `loading: :eager`, on the placement or the widget type. Opt a first-row widget out with `loading: :lazy`. A deferred widget keeps a row action on the first response, because the list length is not known yet. Use `loading: :eager` when that action should appear only after `prepare` reports `truncated: true`. A deferred widget with empty policy `:hide` keeps its column until the frame loads; the frame then renders empty.
+Opt a widget into the first paint with `loading: :eager`, on the placement or the widget type. Opt a first-row widget out with `loading: :lazy`. A deferred widget keeps a row action on the first response, because the list length is not known yet. Use `loading: :eager` when that action should appear only after `prepare` reports `truncated: true`. A deferred widget with empty policy `:hide` keeps its column until the frame loads. The frame response stays HTML and includes a turbo-stream `remove` for that grid cell, so the cell leaves the row. Policies `:message`, `:placeholder`, and `:custom` keep the column. When that removal leaves the row with no cells, the row and its heading leave too. `collapse: :expand` assigns spans while the row is composed. A deferred `:hide` removal does not assign new spans. A remaining card keeps its span and starts at the first free column.
 
 ```ruby
 widget :recent_press_kits, span: 12, loading: :eager
@@ -208,7 +208,7 @@ row :overview, title: "dashboards.home.overview", collapse: :expand do
 end
 ```
 
-If `setup` is hidden, `profile` renders at span 12.
+If `setup` is hidden, `profile` renders at span 12. The composer does that before render, and only for placements it has already dropped. A deferred `:hide` widget is still present then, so its span is already assigned. When the frame later removes the cell, the other cards keep those spans.
 
 ## Fixed, personalised, and user-created dashboards
 

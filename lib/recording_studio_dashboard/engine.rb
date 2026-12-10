@@ -4,6 +4,14 @@ module RecordingStudioDashboard
   class Engine < ::Rails::Engine
     isolate_namespace RecordingStudioDashboard
 
+    initializer "recording_studio_dashboard.assets" do |app|
+      app.config.assets.paths << root.join("app/javascript") if app.config.respond_to?(:assets)
+    end
+
+    initializer "recording_studio_dashboard.importmap", before: "importmap" do |app|
+      app.config.importmap.paths << root.join("config/importmap.rb") if app.config.respond_to?(:importmap)
+    end
+
     # config/locales is also on the engine load path. Appending here keeps the
     # gem copy available even if a host trims the default locale paths.
     initializer "recording_studio_dashboard.i18n" do |app|

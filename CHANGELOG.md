@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.10.1] - 2026-12-10
+
+### Changed
+
+- A deferred widget with empty policy `:hide` removes its grid cell when the frame loads empty. The response stays HTML and includes `<turbo-stream action="remove">` for that cell. `:message`, `:placeholder`, and `:custom` keep the cell.
+- Each grid cell has a stable DOM id. A Stimulus controller on a row that contains a deferred `:hide` widget removes the row, heading included, when the last cell leaves.
+- `collapse: :expand` still assigns spans when the row is composed. It does not widen the cards that remain after a deferred `:hide` frame loads.
+- A blank cached fragment for an inline `:hide` widget is not reused.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.10.1`. No migration and no install-generator rerun.
+- Hosts that already lazy-load Stimulus controllers from the `controllers` prefix pick up `controllers/recording_studio_dashboard/row_controller` from the engine importmap.
+- A host that does not load that controller still drops the empty cell. The row heading stays until the controller is loaded.
+- Change `cache_key` only if a widget cached a non-blank empty `:hide` body. A blank fragment is already ignored.
+
 ## [0.10.0] - 2026-12-09
 
 ### Changed

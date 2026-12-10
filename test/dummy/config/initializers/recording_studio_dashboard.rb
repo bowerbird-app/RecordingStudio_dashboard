@@ -92,6 +92,23 @@ RecordingStudioDashboard.register(:empty) do
   end
 end
 
+RecordingStudioDashboard.register(:columns) do
+  header component: Demo::GreetingComponent
+
+  row :messages, title: "dummy.rows.messages", collapse: :preserve do
+    widget :recent_items, id: :quiet_messages, span: 6, loading: :lazy, empty: :hide,
+                          config: { limit: 3, display: :grid, source: "empty" }
+    widget :overview, id: :kept_card, span: 6, loading: :lazy
+  end
+
+  row :quiet_week, title: "dummy.rows.quiet_week", collapse: :preserve do
+    widget :recent_items, id: :quiet_left, span: 6, loading: :lazy, empty: :hide,
+                          config: { limit: 3, display: :grid, source: "empty" }
+    widget :recent_items, id: :quiet_right, span: 6, loading: :lazy, empty: :hide,
+                          config: { limit: 3, display: :grid, source: "empty" }
+  end
+end
+
 # Engine controllers inherit this app's ApplicationController.
 # parent_controller stays at its default, "::ApplicationController".
 RecordingStudioDashboard.configure do |config|
