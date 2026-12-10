@@ -219,6 +219,52 @@ class DashboardLazyFrameTest < ActionDispatch::IntegrationTest
     Thread.current[:dashboard_host_setup] = nil
   end
 
+  test "a deferred hide row keeps both cells until each frame loads" do
+    get dashboard_path(:columns)
+
+    assert_response :success
+    assert_select "[data-dashboard-row=messages][data-controller='recording-studio-dashboard--row']"
+    assert_select "[data-dashboard-row=quiet_week][data-controller='recording-studio-dashboard--row']"
+    assert_select "#recording_studio_dashboard_cell_columns_quiet_messages[data-dashboard-cell=quiet_messages]"
+    assert_select "#recording_studio_dashboard_cell_columns_kept_card[data-dashboard-cell=kept_card]"
+    assert_select "#recording_studio_dashboard_cell_columns_quiet_left"
+    assert_select "#recording_studio_dashboard_cell_columns_quiet_right"
+    assert_select "turbo-stream", count: 0
+    assert_includes response.body, "Messages"
+    assert_includes response.body, "Quiet week"
+    assert_includes response.body, "controllers/recording_studio_dashboard/row_controller"
+  end
+
+  test "a lazy hide empty frame removes its grid cell and stays html" do
+    get recording_studio_dashboard.widget_path("columns", "quiet_messages")
+
+    cell_id = RecordingStudioDashboard::WidgetFrameComponent.cell_dom_id("columns", "quiet_messages")
+    frame_id = RecordingStudioDashboard::WidgetFrameComponent.dom_id("columns", "quiet_messages")
+
+    assert_response :success
+    assert_equal "text/html", response.media_type
+    assert_equal ["Demo::RecentItemsComponent"], @prepares
+    assert_select "turbo-frame##{frame_id} turbo-stream[action=remove][target=#{cell_id}]"
+    refute_includes response.body, "Nothing to show yet"
+    refute_includes response.body, "No recent items yet"
+  end
+
+  test "a lazy hide frame with content does not remove its cell" do
+    get recording_studio_dashboard.widget_path("columns", "kept_card")
+
+    assert_response :success
+    assert_includes response.body, "is ready"
+    assert_select "turbo-stream", count: 0
+  end
+
+  test "a lazy message empty frame keeps its body" do
+    get recording_studio_dashboard.widget_path("empty", "empty_items")
+
+    assert_response :success
+    assert_includes response.body, "No recent items yet"
+    assert_select "turbo-stream", count: 0
+  end
+
   test "a saved board frame prepares only that placement" do
     load Rails.root.join("db/seeds.rb").to_s
     board = StudioBoard.find_by!(name: "My board")

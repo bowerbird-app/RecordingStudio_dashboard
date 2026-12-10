@@ -13,7 +13,7 @@ module RecordingStudioDashboard
     end
 
     def call
-      tag.section(class: "flex w-full flex-col gap-3", data: { dashboard_row: @row.id }) do
+      tag.section(class: "flex w-full flex-col gap-3", data: section_data) do
         safe_join([heading, body].compact)
       end
     end
@@ -78,10 +78,28 @@ module RecordingStudioDashboard
         @row.widgets.each do |widget|
           frame = WidgetFrameComponent.new(widget: widget, context: @context, actor: @actor,
                                            dashboard_id: @dashboard_id)
-          grid.with_item(span: WidgetFrameComponent.item_span(widget.span), class: "min-w-0",
-                         data: frame.frame_data) { render(frame) }
+          grid.with_item(**cell_options(widget, frame)) { render(frame) }
         end
       end
+    end
+
+    def section_data
+      data = { dashboard_row: @row.id }
+      data[:controller] = "recording-studio-dashboard--row" if row_leaves_when_empty?
+      data
+    end
+
+    def row_leaves_when_empty?
+      @row.widgets.any? { |widget| widget.loading == :lazy && widget.empty_state.policy == :hide }
+    end
+
+    def cell_options(widget, frame)
+      {
+        span: WidgetFrameComponent.item_span(widget.span),
+        id: WidgetFrameComponent.cell_dom_id(@dashboard_id, widget.id),
+        class: "min-w-0",
+        data: frame.frame_data.merge(dashboard_cell: widget.id)
+      }
     end
 
     def empty_panel

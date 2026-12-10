@@ -9,6 +9,8 @@ en:
       cleared: "Cleared row"
       vacant: "Needs content"
       vacant_empty: "This section is waiting for content."
+      messages: "Messages"
+      quiet_week: "Quiet week"
       saved_board: "Saved board"
       saved_board_description: "Figures kept on this board."
       saved_items: "Saved items"

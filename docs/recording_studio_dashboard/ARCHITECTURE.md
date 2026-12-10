@@ -32,7 +32,7 @@ A row heading is a Flatpack section title, any visible heading buttons, and an o
 5. Skip a placement that fails `permission`, the widget type `visible_if`, or the placement `visible_if`. `prepare` does not run.
 6. The first visible row is eager. Later rows are deferred unless a placement or widget type sets `loading:`.
 7. Call `prepare` for each eager placement. Deferred placements are not prepared.
-8. Drop empty eager placements whose policy is `:hide`. A deferred placement stays, and its frame clears itself if it is empty.
+8. Drop empty eager placements whose policy is `:hide`. A deferred placement stays. When its frame loads empty under `:hide`, the HTML response removes that grid cell. If the row then has no cells, the row leaves with its heading. `:message`, `:placeholder`, and `:custom` keep the cell. `collapse: :expand` does not widen the cards that remain after that removal.
 9. Drop a row that has no placements left and whose empty policy is `:hide`.
 10. Assign effective spans, then render. Deferred placements render a lazy Turbo frame. The frame request prepares that placement only.
 

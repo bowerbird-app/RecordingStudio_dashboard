@@ -6,6 +6,7 @@ class DashboardsController < ApplicationController
     carousel: :carousel,
     expanded: :home,
     empty: :empty,
+    columns: :columns,
     personalised: :personalised,
     restricted: :home
   }.freeze

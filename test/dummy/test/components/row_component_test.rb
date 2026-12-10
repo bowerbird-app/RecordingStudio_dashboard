@@ -61,6 +61,26 @@ class RowComponentTest < ViewComponent::TestCase
     assert_empty doc.css("[data-dashboard-row=notes] .fp-section-title p")
   end
 
+  test "a deferred hide row names each cell and watches for the last one" do
+    doc = render_row(widgets: [lazy_widget(:quiet_messages, :hide), lazy_widget(:kept_card, :message)])
+    section = doc.at_css("section")
+
+    assert_equal "recording-studio-dashboard--row", section["data-controller"]
+    quiet = doc.at_css("#recording_studio_dashboard_cell_columns_quiet_messages")
+    kept = doc.at_css("#recording_studio_dashboard_cell_columns_kept_card")
+    assert_equal "quiet_messages", quiet["data-dashboard-cell"]
+    assert_equal "kept_card", kept["data-dashboard-cell"]
+    assert_includes quiet["class"], "lg:col-span-6"
+    assert_includes kept["class"], "lg:col-span-6"
+  end
+
+  test "a deferred message row keeps its cells without the row controller" do
+    doc = render_row(widgets: [lazy_widget(:empty_items, :message)])
+
+    assert_nil doc.at_css("section")["data-controller"]
+    assert doc.at_css("#recording_studio_dashboard_cell_columns_empty_items")
+  end
+
   test "a description without a title is not rendered" do
     doc = render_row(title: nil, description: "Kept off the page")
 
@@ -70,16 +90,16 @@ class RowComponentTest < ViewComponent::TestCase
 
   private
 
-  def render_row(...)
-    render_inline(component(...))
-    Nokogiri::HTML.fragment(rendered_content)
-  end
-
   def labels(doc)
     doc.css("[data-dashboard-row=notes] a[data-fp-style=default]").map { |node| node.text.squish }
   end
 
-  def component(title:, action: nil, buttons: [], description: nil, title_size: :lg)
+  def render_row(widgets: [], **)
+    render_inline(component(widgets: widgets, **))
+    Nokogiri::HTML.fragment(rendered_content)
+  end
+
+  def component(title: nil, action: nil, buttons: [], description: nil, title_size: :lg, widgets: [])
     row = RecordingStudioDashboard::LaidRow.new(
       id: :notes,
       title: title,
@@ -88,10 +108,23 @@ class RowComponentTest < ViewComponent::TestCase
       action: action,
       buttons: buttons,
       spacing: :lg,
-      widgets: [],
+      widgets: widgets,
       empty_state: RecordingStudioDashboard::EmptyState.hide
     )
-    RecordingStudioDashboard::RowComponent.new(row: row, context: Object.new)
+    RecordingStudioDashboard::RowComponent.new(row: row, context: Object.new, dashboard_id: :columns)
+  end
+
+  def lazy_widget(id, policy)
+    RecordingStudioDashboard::LaidWidget.new(
+      id: id,
+      widget: :recent_items,
+      span: 6,
+      component: Demo::RecentItemsComponent,
+      config: {},
+      preparation: nil,
+      empty_state: RecordingStudioDashboard::EmptyState.coerce(policy, message: "dummy.widgets.recent_items_empty"),
+      loading: :lazy
+    )
   end
 
   def button(label, url, icon: nil, method: nil)
