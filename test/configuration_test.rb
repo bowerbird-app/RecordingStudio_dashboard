@@ -114,6 +114,17 @@ class ConfigurationTest < Minitest::Test
     Object.send(:remove_const, :DashboardParentProbe) if Object.const_defined?(:DashboardParentProbe, false)
   end
 
+  def test_widget_cache_expires_in_defaults_to_twelve_hours
+    assert_equal 12.hours, @configuration.widget_cache_expires_in
+    assert_equal 12.hours, RecordingStudioDashboard::Configuration::DEFAULT_WIDGET_CACHE_EXPIRES_IN
+
+    @configuration.widget_cache_expires_in = 2.hours
+    assert_equal 2.hours, @configuration.widget_cache_expires_in
+
+    @configuration.merge!(widget_cache_expires_in: 3.hours)
+    assert_equal 3.hours, @configuration.widget_cache_expires_in
+  end
+
   def test_merge_assigns_parent_controller
     @configuration.merge!(parent_controller: "::ApplicationController")
 

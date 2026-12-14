@@ -1,6 +1,8 @@
 # Configuration
 
-`RecordingStudioDashboard::Configuration` stores a `RecordingStudio::Hooks` instance and a `layout` setting. It has no API key, feature flag, or timeout setting. `merge!` calls a setter only when that setter exists, so unknown YAML keys are ignored.
+`RecordingStudioDashboard::Configuration` stores a `RecordingStudio::Hooks` instance, a `layout` setting, and `widget_cache_expires_in`. It has no API key or feature flag. `merge!` calls a setter only when that setter exists, so unknown YAML keys are ignored.
+
+`widget_cache_expires_in` is how long a cached widget fragment stays fresh. The default is 12 hours. A component can return another duration from `self.cache_expires_in(context, config)`. A nil return keeps this setting. Set the duration in the initializer when every cached widget should share a different lifetime. A blank setting falls back to 12 hours, so a fragment is never stored without an expiry.
 
 `layout` defaults to `nil`. `RecordingStudio::Layout.accept` validates the value. Pass a layout name, `false`, or a callable that accepts `controller:`. Engine controllers call `recording_studio_layout { RecordingStudioDashboard.configuration.layout }`. A `nil` setting follows `RecordingStudio.configuration.layout`, then `recording_studio/default_layout`.
 

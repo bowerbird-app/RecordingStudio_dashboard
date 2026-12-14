@@ -23,11 +23,18 @@ module RecordingStudioDashboard
       controller.read_fragment(key)
     end
 
-    def self.write(controller, key, markup)
+    def self.write(controller, key, markup, expires_in:)
       return if key.nil? || controller.nil?
       return unless controller.respond_to?(:write_fragment)
 
-      controller.write_fragment(key, markup)
+      duration = expires_in || Configuration::DEFAULT_WIDGET_CACHE_EXPIRES_IN
+      controller.write_fragment(key, markup, expires_in: duration)
+    end
+
+    def self.expires_in(widget:, context:)
+      component_expires_in(widget, context) ||
+        RecordingStudioDashboard.configuration.widget_cache_expires_in ||
+        Configuration::DEFAULT_WIDGET_CACHE_EXPIRES_IN
     end
 
     def self.version_for(widget, context)
@@ -61,6 +68,13 @@ module RecordingStudioDashboard
 
       nil
     end
-    private_class_method :version_for, :actor_key, :root_key, :root_recording
+
+    def self.component_expires_in(widget, context)
+      component = widget.component
+      return unless component.respond_to?(:cache_expires_in)
+
+      component.cache_expires_in(context, widget.config)
+    end
+    private_class_method :version_for, :actor_key, :root_key, :root_recording, :component_expires_in
   end
 end

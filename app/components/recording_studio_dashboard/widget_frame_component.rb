@@ -18,7 +18,12 @@ module RecordingStudioDashboard
       return if @widget.preparation&.state == :error
       return if removes_hidden_cell?
 
-      WidgetFragment.write(fragment_controller, key, markup.to_s)
+      WidgetFragment.write(
+        fragment_controller,
+        key,
+        markup.to_s,
+        expires_in: WidgetFragment.expires_in(widget: @widget, context: @context)
+      )
     end
 
     def cache_hit?(cached)

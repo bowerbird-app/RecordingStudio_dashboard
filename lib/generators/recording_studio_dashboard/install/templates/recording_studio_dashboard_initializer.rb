@@ -6,6 +6,7 @@
 #
 # RecordingStudioDashboard.configure do |config|
 #   config.parent_controller = "::ApplicationController"
+#   config.widget_cache_expires_in = 12.hours
 #   config.context_builder = lambda do |definition:, controller:, actor:|
 #     # Same context the page passes to component / present.
 #   end

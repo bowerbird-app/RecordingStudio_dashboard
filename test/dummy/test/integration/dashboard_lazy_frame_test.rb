@@ -55,6 +55,80 @@ class DashboardLazyFrameTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "<html"
   end
 
+  test "a cached widget fragment expires after twelve hours" do
+    with_fragment_cache do |store|
+      get recording_studio_dashboard.widget_path("home", "recent_items")
+
+      assert_response :success
+      assert_equal ["Demo::RecentItemsComponent"], @prepares
+      assert_equal [12.hours], store.fragment_expiries
+      assert_includes response.body, "Spring release"
+
+      travel 11.hours do
+        get recording_studio_dashboard.widget_path("home", "recent_items")
+
+        assert_response :success
+        assert_equal ["Demo::RecentItemsComponent"], @prepares
+        assert_includes response.body, "Spring release"
+      end
+
+      travel 12.hours + 1.minute do
+        get recording_studio_dashboard.widget_path("home", "recent_items")
+
+        assert_response :success
+        assert_equal ["Demo::RecentItemsComponent", "Demo::RecentItemsComponent"], @prepares
+        assert_includes response.body, "Spring release"
+        assert_equal [12.hours, 12.hours], store.fragment_expiries
+      end
+    end
+  end
+
+  test "a widget cache_expires_in replaces the twelve hour fragment lifetime" do
+    with_fragment_cache do |store|
+      Demo::RecentItemsComponent.define_singleton_method(:cache_expires_in) { |_context, _config| 30.minutes }
+
+      get recording_studio_dashboard.widget_path("home", "recent_items")
+
+      assert_response :success
+      assert_equal ["Demo::RecentItemsComponent"], @prepares
+      assert_equal [30.minutes], store.fragment_expiries
+
+      travel 29.minutes do
+        get recording_studio_dashboard.widget_path("home", "recent_items")
+
+        assert_response :success
+        assert_equal ["Demo::RecentItemsComponent"], @prepares
+        assert_includes response.body, "Spring release"
+      end
+
+      travel 30.minutes + 1.second do
+        get recording_studio_dashboard.widget_path("home", "recent_items")
+
+        assert_response :success
+        assert_equal ["Demo::RecentItemsComponent", "Demo::RecentItemsComponent"], @prepares
+        assert_includes response.body, "Spring release"
+        assert_equal [30.minutes, 30.minutes], store.fragment_expiries
+      end
+    end
+  ensure
+    remove_recent_items_expiry
+  end
+
+  test "config widget_cache_expires_in replaces the twelve hour default" do
+    previous = RecordingStudioDashboard.configuration.widget_cache_expires_in
+    RecordingStudioDashboard.configuration.widget_cache_expires_in = 2.hours
+
+    with_fragment_cache do |store|
+      get recording_studio_dashboard.widget_path("home", "recent_items")
+
+      assert_response :success
+      assert_equal [2.hours], store.fragment_expiries
+      assert_equal ["Demo::RecentItemsComponent"], @prepares
+    end
+  ensure
+    RecordingStudioDashboard.configuration.widget_cache_expires_in = previous
+  end
+
   test "a cache hit does not prepare the widget again and another viewer does" do
     previous_store = ActionController::Base.cache_store
     ActionController::Base.cache_store = ActiveSupport::Cache::MemoryStore.new
@@ -278,6 +352,42 @@ class DashboardLazyFrameTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  class FragmentExpiryStore < ActiveSupport::Cache::MemoryStore
+    attr_reader :fragment_expiries
+
+    def initialize
+      super
+      @fragment_expiries = []
+    end
+
+    def write(name, value, options = nil)
+      @fragment_expiries << options[:expires_in] if fragment_key?(name) && options.is_a?(Hash)
+      super
+    end
+
+    def fragment_key?(name)
+      Array(name).flatten.include?("recording_studio_dashboard/widget")
+    end
+  end
+
+  def with_fragment_cache
+    store = FragmentExpiryStore.new
+    previous_store = ActionController::Base.cache_store
+    previous_caching = ActionController::Base.perform_caching
+    ActionController::Base.cache_store = store
+    ActionController::Base.perform_caching = true
+    yield store
+  ensure
+    ActionController::Base.cache_store = previous_store
+    ActionController::Base.perform_caching = previous_caching
+  end
+
+  def remove_recent_items_expiry
+    return unless Demo::RecentItemsComponent.respond_to?(:cache_expires_in)
+
+    Demo::RecentItemsComponent.singleton_class.remove_method(:cache_expires_in)
+  end
 
   def install_host_probe
     ApplicationController.class_eval do
