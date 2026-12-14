@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.2] - 2026-12-14
+
+### Changed
+
+- Cached widget fragments expire. The default is 12 hours, `config.widget_cache_expires_in`. A component can return a shorter duration from `self.cache_expires_in(context, config)`. A nil return keeps the engine default. Every fragment write passes `expires_in`, so a cache entry cannot stay forever.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.10.2`. No migration and no install-generator rerun.
+- Fragments written before this release have no expiry. Clear the fragment cache, or change `cache_key` once, after upgrading. Otherwise a host can keep serving HTML whose signed file URLs have already expired.
+- Leave `config.widget_cache_expires_in` unset to keep 12 hours. Set it in `config/initializers/recording_studio_dashboard.rb` when every cached widget should use another duration. Add `self.cache_expires_in(context, config)` only on a widget that must expire sooner.
+
 ## [0.10.1] - 2026-12-10
 
 ### Changed

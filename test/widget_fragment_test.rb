@@ -15,6 +15,18 @@ class WidgetFragmentTest < Minitest::Test
     end
   end
 
+  class ShortLived
+    def self.cache_expires_in(_context, _config)
+      30.minutes
+    end
+  end
+
+  class UnsetExpiry
+    def self.cache_expires_in(_context, _config)
+      nil
+    end
+  end
+
   class Plain
     def self.name
       "Plain"
@@ -56,6 +68,59 @@ class WidgetFragmentTest < Minitest::Test
     refute_equal first, third
   end
 
+  def test_a_cached_fragment_is_written_with_the_twelve_hour_default
+    writes = []
+    controller = fragment_controller(writes)
+    widget = widget(Versioned, value: 4)
+
+    RecordingStudioDashboard::WidgetFragment.write(
+      controller,
+      ["recording_studio_dashboard/widget"],
+      "<p>4</p>",
+      expires_in: RecordingStudioDashboard::WidgetFragment.expires_in(widget: widget, context: context_for(1))
+    )
+
+    assert_equal(
+      [[["recording_studio_dashboard/widget"], "<p>4</p>", { expires_in: 12.hours }]],
+      writes
+    )
+  end
+
+  def test_a_widget_cache_expires_in_overrides_the_default
+    previous = RecordingStudioDashboard.configuration.widget_cache_expires_in
+    RecordingStudioDashboard.configuration.widget_cache_expires_in = 2.hours
+    context = context_for(1)
+
+    assert_equal 12.hours, RecordingStudioDashboard::Configuration::DEFAULT_WIDGET_CACHE_EXPIRES_IN
+    assert_equal(
+      30.minutes,
+      RecordingStudioDashboard::WidgetFragment.expires_in(widget: widget(ShortLived, value: 1), context: context)
+    )
+    assert_equal(
+      2.hours,
+      RecordingStudioDashboard::WidgetFragment.expires_in(widget: widget(Versioned, value: 1), context: context)
+    )
+  ensure
+    RecordingStudioDashboard.configuration.widget_cache_expires_in = previous
+  end
+
+  def test_a_blank_expiry_stays_bounded_at_twelve_hours
+    previous = RecordingStudioDashboard.configuration.widget_cache_expires_in
+    RecordingStudioDashboard.configuration.widget_cache_expires_in = nil
+    context = context_for(1)
+
+    assert_equal(
+      12.hours,
+      RecordingStudioDashboard::WidgetFragment.expires_in(widget: widget(Versioned, value: 1), context: context)
+    )
+    assert_equal(
+      12.hours,
+      RecordingStudioDashboard::WidgetFragment.expires_in(widget: widget(UnsetExpiry, value: 1), context: context)
+    )
+  ensure
+    RecordingStudioDashboard.configuration.widget_cache_expires_in = previous
+  end
+
   def test_missing_or_blank_cache_key_does_not_cache
     context = Struct.new(:root_recording).new(nil)
     actor = nil
@@ -70,6 +135,15 @@ class WidgetFragmentTest < Minitest::Test
 
   def widget(component, value:)
     Struct.new(:widget, :id, :component, :config).new(:metric, :downloads, component, { value: value })
+  end
+
+  def fragment_controller(writes)
+    Object.new.tap do |controller|
+      controller.define_singleton_method(:write_fragment) do |key, markup, options = nil|
+        writes << [key, markup, options]
+        markup
+      end
+    end
   end
 
   class Actor

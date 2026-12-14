@@ -153,9 +153,15 @@ widget :recent_press_kits, span: 12, loading: :eager
 
 A widget can cache its rendered output. Implement `self.cache_key(context, config)` and return a version string. The fragment key is that version, the placement id, the actor, and the root when the context responds to `root_recording` or `root`. No `cache_key`, or a nil return, means the widget is not cached. Pass `actor:` into `component` / `present` so two people never share a fragment. Put anything else that changes the output, including which workspace is open when the context does not expose a root, in `cache_key`.
 
+Cached HTML expires. The default is 12 hours (`config.widget_cache_expires_in`). Every cached fragment is stored with that lifetime, so a signed file URL inside the HTML is not served after it dies. Implement `self.cache_expires_in(context, config)` and return a duration when one widget should expire sooner. Return nil to keep the engine default.
+
 ```ruby
 def self.cache_key(context, config)
   "kits-#{context.workspace_id}-#{config[:limit]}"
+end
+
+def self.cache_expires_in(_context, _config)
+  1.hour
 end
 ```
 

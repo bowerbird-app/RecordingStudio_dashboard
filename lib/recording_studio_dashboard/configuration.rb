@@ -2,8 +2,12 @@
 
 module RecordingStudioDashboard
   class Configuration
+    # Signed file URLs in cached widget HTML expire inside a day. Fragments
+    # stay shorter than that unless a widget returns its own duration.
+    DEFAULT_WIDGET_CACHE_EXPIRES_IN = 12.hours
+
     attr_reader :hooks, :layout, :parent_controller
-    attr_accessor :context_builder, :definition_finder, :actor
+    attr_accessor :context_builder, :definition_finder, :actor, :widget_cache_expires_in
 
     def initialize
       @hooks = RecordingStudio::Hooks.new
@@ -12,6 +16,7 @@ module RecordingStudioDashboard
       @definition_finder = nil
       @actor = nil
       @parent_controller = "::ApplicationController"
+      @widget_cache_expires_in = DEFAULT_WIDGET_CACHE_EXPIRES_IN
     end
 
     def resolve_actor(controller)

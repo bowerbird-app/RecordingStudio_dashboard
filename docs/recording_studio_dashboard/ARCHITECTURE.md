@@ -165,7 +165,7 @@ A custom `Policy` may turn individual flags on. `Policy.resolve` accepts `:fixed
 
 `register_widget` accepts `component`, `title`, `description`, `default_span`, `supported_spans`, `options`, `permission`, `visible_if`, `empty`, `empty_message`, `empty_component`, and `loading`. `title`, `description`, and `empty_message` are translation keys. A type `visible_if` applies to every placement of that widget. `loading` is `:eager` or `:lazy`. Omit it and the first visible row is eager and every later row is lazy. A placement `loading:` replaces the type.
 
-`self.cache_key(context, config)` on the component opts that widget into a fragment cache. The key adds the actor and the root (`context.root_recording` or `context.root`). Without `cache_key`, nothing is cached.
+`self.cache_key(context, config)` on the component opts that widget into a fragment cache. The key adds the actor and the root (`context.root_recording` or `context.root`). Without `cache_key`, nothing is cached. The fragment expires after `config.widget_cache_expires_in` (12 hours). `self.cache_expires_in(context, config)` replaces that duration for one widget. A nil return keeps the engine default.
 
 Unknown `config` keys raise `ArgumentError` at registration time. A span outside `supported_spans` raises too.
 
