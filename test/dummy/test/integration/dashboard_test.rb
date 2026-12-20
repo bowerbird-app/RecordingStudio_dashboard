@@ -37,6 +37,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "[data-dashboard-row=stats] .fp-section-title h2.fp-type-section--sm", text: "Statistics"
     assert_select "[data-dashboard-row=stats] .fp-section-title p", text: "Downloads and views from this studio."
     assert_equal ["New", "View all"], activity_heading_labels
+    assert_medium_heading_buttons
     assert_select "[data-dashboard-row=studio].gap-3"
     assert_select "[data-dashboard-placement=overview] .fp-section-title h3", text: "Studio overview"
     assert_select "[data-dashboard-placement=checklist] .fp-section-title h3", text: "Getting started"
@@ -136,7 +137,24 @@ class DashboardTest < ActionDispatch::IntegrationTest
   private
 
   def activity_heading_labels
-    css_select("[data-dashboard-row=activity] [data-fp-style=default]").map { |node| node.text.squish }
+    activity_heading_buttons.map { |node| node.text.squish }
+  end
+
+  def activity_heading_buttons
+    css_select("[data-dashboard-row=activity] [data-fp-style=default]")
+  end
+
+  def assert_medium_heading_buttons
+    buttons = activity_heading_buttons
+    refute_empty buttons
+
+    buttons.each do |button|
+      assert_includes button["class"], "px-[var(--button-padding-x-md)]"
+      assert_includes button["class"], "py-[var(--button-padding-y-md)]"
+      refute_includes button["class"], "px-[var(--button-padding-x-sm)]"
+      refute_includes button["class"], "py-[var(--button-padding-y-sm)]"
+      refute_includes button["class"], "fp-type-size-sm"
+    end
   end
 
   def assert_backdrop_page_text

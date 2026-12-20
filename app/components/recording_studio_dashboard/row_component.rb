@@ -65,7 +65,7 @@ module RecordingStudioDashboard
     end
 
     def render_button(text:, href:, icon: nil, http_method: nil)
-      options = { text: text, href: href, style: :default, size: :sm }
+      options = { text: text, href: href, style: :default, size: :md }
       options[:icon] = icon if icon
       options[:method] = http_method if http_method
       render(FlatPack::Button::Component.new(**options))

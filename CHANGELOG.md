@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.3] - 2026-12-20
+
+### Changed
+
+- Row heading buttons and the view-more action use a medium Flatpack default button (`style: :default`, `size: :md`) instead of small. Both share the same renderer, so `buttons:` and the action change together. They stay outside `.fp-on-backdrop` so the filled pill keeps dark type.
+- Development and dummy locks raise `action_text-trix` to `2.1.21` and `crass` to `1.0.10` so `bundler-audit` stays clear.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.10.3`. No migration and no install-generator rerun.
+- Hosts pick up the medium heading buttons after the pin. Registration, copy keys, and the truncated view-more rule stay the same.
+- Hosts that vendor these lockfiles pick up `action_text-trix` `>= 2.1.20` and `crass` `>= 1.0.10`.
+
 ## [0.10.2] - 2026-12-14
 
 ### Changed
