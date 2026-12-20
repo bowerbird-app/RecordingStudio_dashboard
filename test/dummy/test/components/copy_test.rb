@@ -66,6 +66,7 @@ class CopyTest < ViewComponent::TestCase
       assert_equal "Recent activity", heading(doc)
       assert_equal "Downloads and views from this studio.", subtitle(doc)
       assert_equal ["New", "Edit", "View all"], labels(doc)
+      assert_medium_heading_buttons(doc)
     end
 
     I18n.with_locale(:es) do
@@ -73,6 +74,7 @@ class CopyTest < ViewComponent::TestCase
       assert_equal "Actividad reciente", heading(doc)
       assert_equal "Descargas y vistas de este estudio.", subtitle(doc)
       assert_equal ["Nuevo", "Editar", "Ver todo"], labels(doc)
+      assert_medium_heading_buttons(doc)
       refute_includes doc.text, "Recent activity"
     end
   end
@@ -133,7 +135,24 @@ class CopyTest < ViewComponent::TestCase
   end
 
   def labels(doc)
-    doc.css("a[data-fp-style=default]").map { |node| node.text.squish }
+    heading_buttons(doc).map { |node| node.text.squish }
+  end
+
+  def heading_buttons(doc)
+    doc.css("a[data-fp-style=default]")
+  end
+
+  def assert_medium_heading_buttons(doc)
+    buttons = heading_buttons(doc)
+    refute_empty buttons
+
+    buttons.each do |button|
+      assert_includes button["class"], "px-[var(--button-padding-x-md)]"
+      assert_includes button["class"], "py-[var(--button-padding-y-md)]"
+      refute_includes button["class"], "px-[var(--button-padding-x-sm)]"
+      refute_includes button["class"], "py-[var(--button-padding-y-sm)]"
+      refute_includes button["class"], "fp-type-size-sm"
+    end
   end
 
   def activity_row(title: "dummy.rows.activity")

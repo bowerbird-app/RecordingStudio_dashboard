@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.10.3] - 2026-12-20
+
+### Changed
+
+- Row heading buttons and the view-more action use a medium Flatpack default button (`style: :default`, `size: :md`) instead of small. Both share the same renderer, so `buttons:` and the action change together. They stay outside `.fp-on-backdrop` so the filled pill keeps dark type.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.10.3`. No migration and no install-generator rerun.
+- Hosts pick up the medium heading buttons after the pin. Registration, copy keys, and the truncated view-more rule stay the same.
+
 ## [0.10.2] - 2026-12-14
 
 ### Changed

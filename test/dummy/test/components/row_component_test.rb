@@ -7,8 +7,19 @@ class RowComponentTest < ViewComponent::TestCase
     doc = render_row(title: nil, action: nil, buttons: [button("dummy.actions.new", "/new")])
 
     assert_equal ["New"], labels(doc)
+    assert_medium_heading_buttons(doc)
     assert_empty doc.css("[data-dashboard-row=notes] .fp-section-title")
     assert_empty doc.css("[data-dashboard-row=notes] .fp-on-backdrop [data-fp-style=default]")
+  end
+
+  test "the view more action uses a medium button" do
+    doc = render_row(
+      title: "dummy.rows.activity",
+      action: RecordingStudioDashboard::HeadingAction.new(label: "dummy.actions.view_all", url: "/all")
+    )
+
+    assert_equal ["View all"], labels(doc)
+    assert_medium_heading_buttons(doc)
   end
 
   test "custom buttons render before the view more action" do
@@ -22,6 +33,7 @@ class RowComponentTest < ViewComponent::TestCase
     )
 
     assert_equal ["New", "Edit", "View all"], labels(doc)
+    assert_medium_heading_buttons(doc)
     link = doc.at_css("[data-dashboard-row=notes] a[href='/new'][data-method=post]")
     assert link
     svg = link.at_css("svg")
@@ -91,7 +103,24 @@ class RowComponentTest < ViewComponent::TestCase
   private
 
   def labels(doc)
-    doc.css("[data-dashboard-row=notes] a[data-fp-style=default]").map { |node| node.text.squish }
+    heading_buttons(doc).map { |node| node.text.squish }
+  end
+
+  def heading_buttons(doc)
+    doc.css("[data-dashboard-row=notes] a[data-fp-style=default]")
+  end
+
+  def assert_medium_heading_buttons(doc)
+    buttons = heading_buttons(doc)
+    refute_empty buttons
+
+    buttons.each do |button|
+      assert_includes button["class"], "px-[var(--button-padding-x-md)]"
+      assert_includes button["class"], "py-[var(--button-padding-y-md)]"
+      refute_includes button["class"], "px-[var(--button-padding-x-sm)]"
+      refute_includes button["class"], "py-[var(--button-padding-y-sm)]"
+      refute_includes button["class"], "fp-type-size-sm"
+    end
   end
 
   def render_row(widgets: [], **)
