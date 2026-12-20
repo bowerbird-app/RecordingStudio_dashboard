@@ -8,7 +8,7 @@
 - Accessible dummy tag `v0.55.0` (`~> 0.55`), Trashable dummy tag `v1.2.3` (`~> 1.2`, `require: false`), Root Switchable dummy tag `v0.16.1` (`~> 0.16`), Metrics dummy tag `v0.9.2` (`~> 0.9`), and Cache dummy tag `v0.7.1` (`~> 0.7`)
 - FlatPack `0.1.331` through `0.x` (`>= 0.1.331`, `< 1.0` in the gemspec; dummy GitHub tag `v0.2.0`, `~> 0.2`)
 
-From `0.10.3`, row heading buttons and the view-more action use a medium Flatpack default button (`size: :md`) instead of small. Both share the same renderer. They stay outside `.fp-on-backdrop`. No migration and no install-generator rerun.
+From `0.10.3`, row heading buttons and the view-more action use a medium Flatpack default button (`size: :md`) instead of small. Both share the same renderer. They stay outside `.fp-on-backdrop`. Development and dummy locks raise `action_text-trix` to `2.1.21` and `crass` to `1.0.10`. No migration and no install-generator rerun.
 
 From `0.10.2`, cached widget fragments expire. The default is 12 hours (`config.widget_cache_expires_in`). `self.cache_expires_in(context, config)` on a component replaces that duration; nil keeps the engine default. Fragments written before this release have no expiry. Clear the fragment cache, or change `cache_key` once, after upgrading. No migration and no install-generator rerun.
 
