@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.11.0] - 2026-12-21
+
+### Added
+
+- A widget component may implement `self.placeholder(context, config)` and return a ViewComponent. The frame uses that component in the lazy Turbo placeholder, when `prepare` returns `Preparation.loading`, and when empty policy `:placeholder` keeps the column. No method, or a nil return, keeps the default Flatpack rectangle skeleton. Keep `.placeholder` pure: it runs on the first paint of a deferred widget, before `prepare`, so a database query there defeats lazy loading.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.11.0`. No migration and no install-generator rerun.
+- Existing widgets keep the rectangle skeleton. Add `self.placeholder(context, config)` only on a widget that should draw its own loading shape. Return a component, or nil to keep the default. Do not query the database from `.placeholder`.
+
 ## [0.10.3] - 2026-12-20
 
 ### Changed

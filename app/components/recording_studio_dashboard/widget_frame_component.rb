@@ -68,8 +68,24 @@ module RecordingStudioDashboard
     end
   end
 
+  module RendersWidgetPlaceholder
+    private
+
+    def placeholder
+      tag.turbo_frame(id: frame_dom_id, src: frame_src, loading: "lazy") do
+        render(placeholder_component)
+      end
+    end
+
+    def placeholder_component
+      custom = @widget.component.placeholder(@context, @widget.config) if @widget.component.respond_to?(:placeholder)
+      custom.nil? ? FlatPack::Skeleton::Component.new(variant: :rectangle) : custom
+    end
+  end
+
   class WidgetFrameComponent < ViewComponent::Base
     include CachesWidgetBody
+    include RendersWidgetPlaceholder
 
     # Integer placements map onto Flatpack Grid cols: 12. A hash placement is
     # returned unchanged. Spans 4-6 are full width at base (2 of 2 tracks).
@@ -139,12 +155,6 @@ module RecordingStudioDashboard
 
     private
 
-    def placeholder
-      tag.turbo_frame(id: frame_dom_id, src: frame_src, loading: "lazy") do
-        render(FlatPack::Skeleton::Component.new(variant: :rectangle))
-      end
-    end
-
     def frame_src
       raise ArgumentError, "lazy widget #{@widget.id} needs the dashboard id for its frame" if @dashboard_id.nil?
 
@@ -160,7 +170,7 @@ module RecordingStudioDashboard
       case @widget.preparation.state
       when :content then render_widget
       when :empty then empty_body
-      when :loading then render(FlatPack::Skeleton::Component.new(variant: :rectangle))
+      when :loading then render(placeholder_component)
       when :error then render(FlatPack::Alert::Component.new(title: copy(Translation::WIDGETS_ERROR),
                                                              style: :danger))
       end
@@ -174,7 +184,7 @@ module RecordingStudioDashboard
       case @widget.empty_state.policy
       when :hide then hidden_empty
       when :message then render(FlatPack::EmptyState::Component.new(title: empty_message, size: :sm))
-      when :placeholder then render(FlatPack::Skeleton::Component.new(variant: :rectangle))
+      when :placeholder then render(placeholder_component)
       when :custom then render(@widget.empty_state.component.new(context: @context, config: @widget.config,
                                                                  preparation: @widget.preparation))
       end

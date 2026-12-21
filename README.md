@@ -165,6 +165,14 @@ def self.cache_expires_in(_context, _config)
 end
 ```
 
+A widget can draw its own loading shape. Implement `self.placeholder(context, config)` and return a ViewComponent. The frame uses that component inside the lazy Turbo placeholder, when `prepare` returns `Preparation.loading`, and when empty policy `:placeholder` keeps the column. No `placeholder`, or a nil return, keeps the default Flatpack rectangle skeleton. Keep `.placeholder` pure. It runs on the first paint of a deferred widget, before `prepare`, so a database query there defeats lazy loading.
+
+```ruby
+def self.placeholder(_context, config)
+  MetricSkeletonComponent.new(label: config[:label])
+end
+```
+
 `nil` stays empty. A metric that measured zero returns `Preparation.content(0)`.
 
 The widget chooses Flatpack components for its content. A collection can render `FlatPack::Grid` or `FlatPack::Carousel`. The dashboard does not register the cards inside that collection.
@@ -173,7 +181,7 @@ The widget chooses Flatpack components for its content. A collection can render 
 
 Permission runs before `prepare`. A false permission drops the placement and does not load its data. A `visible_if` symbol is sent to the context. A callable receives the context. A hidden placement takes no columns.
 
-Empty policies are `:hide`, `:message`, `:placeholder`, and `:custom`. `:hide` removes the placement. The other three keep the width and render Flatpack empty state, a skeleton, or `empty_state.component`.
+Empty policies are `:hide`, `:message`, `:placeholder`, and `:custom`. `:hide` removes the placement. The other three keep the width and render Flatpack empty state, the widget placeholder (or the default skeleton), or `empty_state.component`.
 
 ```ruby
 widget :getting_started, span: 6 do
