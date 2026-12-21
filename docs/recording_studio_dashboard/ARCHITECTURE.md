@@ -134,7 +134,7 @@ Placement and widget empty policies use the same names.
 | --- | --- |
 | `:hide` | The placement is removed. A row with no placements left is removed too. |
 | `:message` | Flatpack empty state. The title is the preparation message key, then the configured message key, then `recording_studio_dashboard.widgets.empty`. |
-| `:placeholder` | Flatpack skeleton. |
+| `:placeholder` | The widget `placeholder` component, or the default Flatpack skeleton. |
 | `:custom` | The configured component, with `context:`, `config:`, and `preparation:`. |
 
 A row can set `empty: { policy: :message, message: "dashboards.home.vacant_empty" }` so the heading remains after its widgets are empty. `message` is a translation key. With no message, the row uses `recording_studio_dashboard.rows.empty`.
@@ -166,6 +166,8 @@ A custom `Policy` may turn individual flags on. `Policy.resolve` accepts `:fixed
 `register_widget` accepts `component`, `title`, `description`, `default_span`, `supported_spans`, `options`, `permission`, `visible_if`, `empty`, `empty_message`, `empty_component`, and `loading`. `title`, `description`, and `empty_message` are translation keys. A type `visible_if` applies to every placement of that widget. `loading` is `:eager` or `:lazy`. Omit it and the first visible row is eager and every later row is lazy. A placement `loading:` replaces the type.
 
 `self.cache_key(context, config)` on the component opts that widget into a fragment cache. The key adds the actor and the root (`context.root_recording` or `context.root`). Without `cache_key`, nothing is cached. The fragment expires after `config.widget_cache_expires_in` (12 hours). `self.cache_expires_in(context, config)` replaces that duration for one widget. A nil return keeps the engine default.
+
+`self.placeholder(context, config)` on the component returns the ViewComponent shown while a deferred widget waits, while `prepare` returns `Preparation.loading`, and while empty policy `:placeholder` keeps the column. Without `placeholder`, or with a nil return, the frame uses the default Flatpack rectangle skeleton. Keep `.placeholder` pure. It runs on the first paint of a deferred widget, before `prepare`, so a database query there defeats lazy loading.
 
 Unknown `config` keys raise `ArgumentError` at registration time. A span outside `supported_spans` raises too.
 
