@@ -4,9 +4,11 @@
 
 - Ruby 3.3 or newer
 - Rails 8.1 or newer
-- Recording Studio 7.0 or newer below 8.0 (`>= 7.0`, `< 8.0` in the gemspec; dummy GitHub tag `v7.8.0`, `~> 7.8`)
-- Accessible dummy tag `v0.55.0` (`~> 0.55`), Trashable dummy tag `v1.2.3` (`~> 1.2`, `require: false`), Root Switchable dummy tag `v0.16.1` (`~> 0.16`), Metrics dummy tag `v0.9.2` (`~> 0.9`), and Cache dummy tag `v0.7.1` (`~> 0.7`)
-- FlatPack `0.1.331` through `0.x` (`>= 0.1.331`, `< 1.0` in the gemspec; dummy GitHub tag `v0.2.0`, `~> 0.2`)
+- Recording Studio 7.0 or newer below 8.0 (`>= 7.0`, `< 8.0` in the gemspec; dummy GitHub tag `v7.17.0`, `~> 7.17`)
+- Accessible dummy tag `v0.70.0` (`~> 0.70`), Trashable dummy tag `v1.3.4` (`~> 1.3`, `require: false`), Root Switchable dummy tag `v0.22.1` (`~> 0.22`), Metrics dummy tag `v0.11.1` (`~> 0.11`), and Cache dummy tag `v0.10.0` (`~> 0.10`)
+- FlatPack `0.1.331` through `0.x` (`>= 0.1.331`, `< 1.0` in the gemspec; dummy GitHub tag `v0.5.42`, `~> 0.5`)
+
+From `0.12.0`, the gemspec ranges stay the same. Development and dummy GitHub tags are Recording Studio `v7.17.0` (`~> 7.17`), Flatpack `v0.5.42` (`~> 0.5`), Accessible `v0.70.0` (`~> 0.70`), Trashable `v1.3.4` (`~> 1.3`), Root Switchable `v0.22.1` (`~> 0.22`), Metrics `v0.11.1` (`~> 0.11`), and Cache `v0.10.0` (`~> 0.10`). `view_component` stays `4.20.0`. Runtime dependencies of the published gem are unchanged. Hosts that vendor the dummy or development locks should rebuild Tailwind after the Flatpack bump. This dummy does not copy later Recording Studio core migrations. No migration from this gem and no install-generator rerun.
 
 From `0.11.0`, a widget component may implement `self.placeholder(context, config)` and return a ViewComponent. The frame uses it for the lazy Turbo placeholder, `Preparation.loading`, and empty policy `:placeholder`. No method, or a nil return, keeps the default Flatpack rectangle skeleton. Keep `.placeholder` pure: it runs before `prepare` on a deferred widget, so a database query there defeats lazy loading. Existing widgets need no registration change. No migration and no install-generator rerun.
 

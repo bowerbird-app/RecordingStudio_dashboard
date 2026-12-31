@@ -149,10 +149,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     refute_empty buttons
 
     buttons.each do |button|
-      assert_includes button["class"], "px-[var(--button-padding-x-md)]"
-      assert_includes button["class"], "py-[var(--button-padding-y-md)]"
-      refute_includes button["class"], "px-[var(--button-padding-x-sm)]"
-      refute_includes button["class"], "py-[var(--button-padding-y-sm)]"
+      assert_includes button["class"], "px-[var(--control-padding-x-md)]"
+      assert_includes button["class"], "py-[var(--control-padding-y-md)]"
+      refute_includes button["class"], "px-[var(--control-padding-x-sm)]"
+      refute_includes button["class"], "py-[var(--control-padding-y-sm)]"
       refute_includes button["class"], "fp-type-size-sm"
     end
   end
