@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0] - 2026-12-31
+
+### Changed
+
+- Development and dummy Gemfiles pin the latest GitHub release tags: Recording Studio `v7.17.0` (`~> 7.17`), Flatpack `v0.5.42` (`~> 0.5`), Accessible `v0.70.0` (`~> 0.70`), Trashable `v1.3.4` (`~> 1.3`, `require: false`), Root Switchable `v0.22.1` (`~> 0.22`), Metrics `v0.11.1` (`~> 0.11`), and Cache `v0.10.0` (`~> 0.10`).
+- Gemspec ranges stay `recording_studio` `>= 7.0`, `< 8.0` and `flat_pack` `>= 0.1.331`, `< 1.0`. `rails` stays `~> 8.1.0`. `view_component` stays `4.20.0`. Runtime dependencies of the published gem are unchanged; the pin moves are development and dummy (dev/test) dependencies.
+
+### Upgrade
+
+- Pin `recording_studio_dashboard` to `0.12.0`. Hosts on `0.11.0` keep the same gemspec ranges. No migration from this gem and no install-generator rerun.
+- Dummy and development GitHub tags move to the list above. Hosts that install Recording Studio themselves still run `bin/rails recording_studio:install:migrations && bin/rails db:migrate`. This dummy does not copy those core migrations.
+- Hosts moving dummy or development pins to Flatpack `0.5` should rebuild Tailwind after the bump. Dummy heading-button tests follow Flatpack `0.5` medium control padding tokens (`--control-padding-x-md` / `--control-padding-y-md`).
+
 ## [0.11.0] - 2026-12-21
 
 ### Added
