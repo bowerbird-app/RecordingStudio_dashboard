@@ -13,6 +13,10 @@
 - Dummy and development GitHub tags move to the list above. Hosts that install Recording Studio themselves still run `bin/rails recording_studio:install:migrations && bin/rails db:migrate`. This dummy does not copy those core migrations.
 - Hosts moving dummy or development pins to Flatpack `0.5` should rebuild Tailwind after the bump. Dummy heading-button tests follow Flatpack `0.5` medium control padding tokens (`--control-padding-x-md` / `--control-padding-y-md`).
 
+### Security
+
+- Security: lockfile-only dependency updates (nokogiri `1.19.7` → `1.20.0`, rdoc `8.1.0` → `8.2.0`, simplecov `1.3.2` → `1.3.3`, bootsnap `1.26.0` → `1.27.1`, kamal `2.12.0` → `2.13.0`).
+
 ## [0.11.0] - 2026-12-21
 
 ### Added
